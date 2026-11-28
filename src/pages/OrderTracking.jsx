@@ -30,8 +30,8 @@ function formatOrderId(value) {
 
 export default function OrderTracking() {
   usePageMeta({ title: "Suivre ma commande — MIROTECH", robots: "noindex, follow" });
-  const { state } = useLocation();
-  const [orderId, setOrderId] = useState(() => formatOrderId(state?.orderId || ""));
+  const { state, search } = useLocation();
+  const [orderId, setOrderId] = useState(() => formatOrderId(state?.orderId || new URLSearchParams(search).get("commande") || ""));
   const [phone, setPhone] = useState("");
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);

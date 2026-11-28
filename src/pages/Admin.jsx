@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Eye, EyeOff, ExternalLink, Loader2, LogOut, RefreshCw, Search } from "lucide-react";
-import { money } from "../lib/format";
+import { money, SITE } from "../lib/format";
 import { fetchOrders, logoutOrders, ordersEnabled, toWhatsappNumber, updateOrderStatus } from "../lib/orders";
 import { usePageMeta } from "../lib/usePageMeta";
 import WhatsAppIcon from "../components/WhatsAppIcon";
@@ -34,6 +34,28 @@ const statusClass = (status) => {
   if (s.startsWith("annul")) return "cancelled";
   return "other";
 };
+
+function orderWhatsAppLinks(order) {
+  const tracking = new URL("/suivi-commande", SITE.url);
+  tracking.searchParams.set("commande", order.id);
+  const greeting = `Salam ${order.name} 👋`;
+  const follow = `🔎 Suivre votre commande ${order.id} : ${tracking}`;
+  const contact = [
+    greeting,
+    "Merci pour votre commande chez MIROTECH ❤️",
+    `Nous avons bien reçu votre commande d’un montant total de ${money(order.total)}. 🛍️`,
+    "📦 Votre commande est en cours de confirmation. Notre équipe vous contactera prochainement pour confirmer les détails de la livraison.",
+    follow,
+    "شكراً على الثقة ديالكم فـ MIROTECH ❤️\nإلى كان عندكم أي سؤال، حنا رهن الإشارة ديالكم.",
+    "🚚 Livraison gratuite partout au Maroc\n💵 Paiement à la livraison",
+  ];
+  const confirmed = [greeting, `✅ Votre commande ${order.id} chez MIROTECH est confirmée. Total : ${money(order.total)}.`, follow, "Merci pour votre confiance ❤️"];
+  const cancelled = [greeting, `Votre commande ${order.id} chez MIROTECH a été annulée.`, "Si vous avez une question ou souhaitez passer une nouvelle commande, nous sommes à votre disposition."];
+  return [["Contacter", contact], ["Confirmer sur WhatsApp", confirmed], ["Annuler sur WhatsApp", cancelled]].map(([label, lines]) => ({
+    label,
+    href: `https://wa.me/${toWhatsappNumber(order.phone)}?text=${encodeURIComponent(lines.join("\n\n"))}`,
+  }));
+}
 
 export default function Admin() {
   usePageMeta({ title: "Administration — MIROTECH", robots: "noindex, nofollow" });
@@ -292,16 +314,12 @@ export default function Admin() {
                 <div className="order-total">
                   <strong>{money(o.total)}</strong>
                   <small>{o.payment}</small>
-                  <a
-                    className="button button-primary"
-                    href={`https://wa.me/${toWhatsappNumber(o.phone)}?text=${encodeURIComponent(
-                      `Bonjour ${o.name}, c'est MIROTECH au sujet de votre commande ${o.id}.`,
-                    )}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <WhatsAppIcon size={15} /> Contacter
-                  </a>
+                  {orderWhatsAppLinks(o).map(({ label, href }) => (
+                    <a key={label} className={`button ${label === "Contacter" ? "button-primary" : "button-outline"}`}
+                      href={href} target="_blank" rel="noopener noreferrer">
+                      <WhatsAppIcon size={15} /> {label}
+                    </a>
+                  ))}
                 </div>
               </div>
             </article>

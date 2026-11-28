@@ -64,7 +64,13 @@ describe("page admin", () => {
     expect(screen.queryByText("Sara")).not.toBeInTheDocument();
 
     const contact = screen.getByRole("link", { name: /Contacter/ });
-    expect(contact.getAttribute("href")).toContain("wa.me/212698765432");
+    const url = new URL(contact.href);
+    expect(url.pathname).toBe("/212698765432");
+    expect(url.searchParams.get("text")).toContain("Salam Karim");
+    expect(url.searchParams.get("text")).toContain("219 DH");
+    expect(url.searchParams.get("text")).toContain("https://mirotech.ma/suivi-commande?commande=MT-250102-0002");
+    expect(screen.getByRole("link", { name: "Confirmer sur WhatsApp" }).href).toContain("wa.me/212698765432");
+    expect(screen.getByRole("link", { name: "Annuler sur WhatsApp" }).href).toContain("wa.me/212698765432");
   });
 
   it("affiche le statut enregistré et conserve ce statut si Google Sheets refuse une modification", async () => {
