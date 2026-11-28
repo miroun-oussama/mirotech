@@ -75,8 +75,8 @@ export default function CheckoutModal({ apiUrl = ORDERS_API_URL }) {
   if (!checkoutOpen) return null;
 
   const viaApi = ordersEnabled(apiUrl);
-  const free = isFreeDelivery(total);
-  const fee = deliveryFee(total, zone);
+  const free = isFreeDelivery(total, lines);
+  const fee = deliveryFee(total, zone, lines);
 
   const onSubmit = async (e) => {
     e.preventDefault();
@@ -168,7 +168,7 @@ export default function CheckoutModal({ apiUrl = ORDERS_API_URL }) {
             </p>
 
             <p className="free-delivery">
-              <Truck size={16} aria-hidden="true" /> {FREE_DELIVERY_MESSAGE}
+              <Truck size={16} aria-hidden="true" /> {free ? "Livraison gratuite pour cette commande" : FREE_DELIVERY_MESSAGE}
             </p>
 
             {lines.length > 0 && (

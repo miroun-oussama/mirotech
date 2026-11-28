@@ -66,7 +66,14 @@ describe("Code.gs (Google Apps Script)", () => {
     const json = block.replace(/^\s*const CATALOGUE =/, "").trim().replace(/;$/, "");
     const server = JSON.parse(json);
     const expected = Object.fromEntries(
-      products.map((p) => [p.id, { name: p.name, variants: p.variants.map((v) => ({ label: v.label, price: v.price })) }]),
+      products.map((p) => [
+        p.id,
+        {
+          name: p.name,
+          variants: p.variants.map((v) => ({ label: v.label, price: v.price })),
+          ...(p.freeDelivery && { freeDelivery: true }),
+        },
+      ]),
     );
     expect(server).toEqual(expected);
   });
@@ -83,6 +90,9 @@ describe("Code.gs (Google Apps Script)", () => {
     expect(deliveryFee(300, "autre")).toBe(40);
     expect(deliveryFee(301, "autre")).toBe(0);
     expect(deliveryFee(219, "")).toBeNull();
+    const adapter = [{ product: products.find((p) => p.id === "carplay-2in1") }];
+    expect(deliveryFee(219, "", adapter)).toBe(0);
+    expect(src).toMatch(/freeProduct \|\| total > FREE_DELIVERY_MIN/);
   });
 
   it("limite les droits au seul classeur et bloque la connexion admin après 5 échecs (mot de passe court)", () => {

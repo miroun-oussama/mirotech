@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { CartProvider, useCart } from "../context/CartContext";
 import CheckoutModal from "./CheckoutModal";
+import { getProduct } from "../data/products";
 
 function Harness() {
   const { buyNow, count } = useCart();
@@ -36,8 +37,14 @@ const fill = (overrides = {}) => {
 };
 const submit = () => fireEvent.click(screen.getByRole("button", { name: "Commander" }));
 
-beforeEach(() => localStorage.clear());
+// L'adaptateur est livré gratuitement : on retire l'option pour tester la livraison payante (219 DH).
+const adapter = getProduct("carplay-2in1");
+beforeEach(() => {
+  localStorage.clear();
+  adapter.freeDelivery = false;
+});
 afterEach(() => {
+  adapter.freeDelivery = true;
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -57,6 +64,19 @@ describe("formulaire Commander", () => {
     expect(summary).toHaveTextContent("239 DH");
     fireEvent.click(screen.getByRole("radio", { name: /^Autre ville/ }));
     expect(summary).toHaveTextContent("259 DH");
+  });
+
+  it("adaptateur CarPlay : livraison gratuite, aucune ville à choisir", async () => {
+    adapter.freeDelivery = true;
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true, orderId: "MT-250101-0002" }) });
+    vi.stubGlobal("fetch", fetchMock);
+    setup();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(screen.getByRole("list", { name: /Récapitulatif/ })).toHaveTextContent("Gratuite");
+    fill({ zone: "" });
+    submit();
+    expect(await screen.findByText("Votre commande a été envoyée !")).toBeInTheDocument();
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).delivery).toBe("");
   });
 
   it("limite la saisie : caractères interdits retirés et longueurs plafonnées", () => {

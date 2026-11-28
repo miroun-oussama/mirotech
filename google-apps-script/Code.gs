@@ -53,7 +53,8 @@ const CATALOGUE = {
   },
   "carplay-2in1": {
     "name": "Adaptateur sans fil CarPlay & Android Auto 2-en-1",
-    "variants": [{ "label": "Adaptateur 2-en-1", "price": 219 }]
+    "variants": [{ "label": "Adaptateur 2-en-1", "price": 219 }],
+    "freeDelivery": true
   }
 };
 // CATALOGUE-END
@@ -68,7 +69,7 @@ const DELIVERY_ZONES = {
 /* ------------------------------ Points d'entrée ------------------------------ */
 
 // Change ce numéro à chaque modification : il permet de vérifier que la NOUVELLE version est bien en ligne.
-const VERSION = "2026-11-27-a";
+const VERSION = "2026-11-27-b";
 const ORDER_SHEET_STYLE = "mirotech-orders-style-v1";
 
 function doGet() {
@@ -113,6 +114,7 @@ function createOrder_(body) {
   const lines = [];
   let total = 0;
   let totalQty = 0;
+  let freeProduct = false;
   for (const it of items) {
     const id = String(it && it.id);
     const product = Object.prototype.hasOwnProperty.call(CATALOGUE, id) ? CATALOGUE[id] : null;
@@ -123,6 +125,7 @@ function createOrder_(body) {
       return { ok: false, error: "Panier invalide. Rechargez la page et réessayez." };
     }
     totalQty += qty;
+    if (product.freeDelivery) freeProduct = true;
     total += variant.price * qty;
     lines.push(product.name + " — " + variant.label + " × " + qty);
   }
@@ -131,7 +134,7 @@ function createOrder_(body) {
 
   // Frais ajoutés au total et notés dans « Articles » (pas de nouvelle colonne : le statut doit rester en dernier).
   const zoneId = String(body.delivery || "");
-  if (total > FREE_DELIVERY_MIN) {
+  if (freeProduct || total > FREE_DELIVERY_MIN) {
     lines.push("Livraison gratuite");
   } else if (Object.prototype.hasOwnProperty.call(DELIVERY_ZONES, zoneId)) {
     const zone = DELIVERY_ZONES[zoneId];

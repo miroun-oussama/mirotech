@@ -102,7 +102,7 @@ export default function CartDrawer() {
                 </div>
                 <div>
                   <dt>Livraison</dt>
-                  {isFreeDelivery(total) ? (
+                  {isFreeDelivery(total, lines) ? (
                     <dd>Gratuite</dd>
                   ) : (
                     <dd className="muted">
@@ -117,7 +117,7 @@ export default function CartDrawer() {
                 </li>
                 <li>
                   <Truck size={15} aria-hidden="true" />{" "}
-                  {isFreeDelivery(total) ? "Livraison gratuite pour cette commande" : `${DELIVERY_RATES}. ${FREE_DELIVERY_MESSAGE}.`}
+                  {isFreeDelivery(total, lines) ? "Livraison gratuite pour cette commande" : `${DELIVERY_RATES}. ${FREE_DELIVERY_MESSAGE}.`}
                 </li>
               </ul>
               <button className="button button-primary checkout-open" onClick={openCheckout}>

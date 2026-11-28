@@ -108,6 +108,7 @@ export const products = [
       "/assets/adaptateur-carplay-06.jpg",
     ],
     variants: [{ label: "Adaptateur 2-en-1", price: 219 }],
+    freeDelivery: true, // aussi dans CATALOGUE de google-apps-script/Code.gs
     compat:
       "Nécessite un véhicule disposant déjà de CarPlay filaire ou Android Auto filaire d'origine. Ne remplace pas un système absent.",
   },

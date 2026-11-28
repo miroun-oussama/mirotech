@@ -183,7 +183,7 @@ const trackInitiateCheckout = () => {
                 <ShoppingBag size={18} aria-hidden="true" /> Commande confirmée par MIROTECH
               </li>
               <li>
-                <Truck size={18} aria-hidden="true" /> {FREE_DELIVERY_MESSAGE}
+                <Truck size={18} aria-hidden="true" /> {product.freeDelivery ? "Livraison gratuite pour ce produit" : FREE_DELIVERY_MESSAGE}
               </li>
             </ul>
 
@@ -204,7 +204,10 @@ const trackInitiateCheckout = () => {
                 <summary>
                   <Truck size={16} aria-hidden="true" /> Livraison <ChevronDown size={16} aria-hidden="true" className="chev" />
                 </summary>
-                <p>{DELIVERY_TERMS} Les délais sont à confirmer avant validation de la commande.</p>
+                <p>
+                  {product.freeDelivery ? "Livraison gratuite pour ce produit." : DELIVERY_TERMS} Les délais sont à confirmer
+                  avant validation de la commande.
+                </p>
               </details>
               <details>
                 <summary>
