@@ -79,7 +79,7 @@ export default function Admin() {
   };
 
   const changeStatus = async (order, status) => {
-    setSavingOrder(order.row);
+    setSavingOrder({ id: order.id, row: order.row, status });
     setError("");
     try {
       const result = await updateOrderStatus(token, order, status);
@@ -253,7 +253,7 @@ export default function Admin() {
                   className="order-status"
                   role="group"
                   aria-label={`Statut de la commande ${o.id}`}
-                  aria-busy={savingOrder === o.row}
+                  aria-busy={savingOrder?.id === o.id && savingOrder.row === o.row}
                 >
                   {!ORDER_STATUSES.includes(o.status) && <span>{o.status || "Sans statut"}</span>}
                   {ORDER_STATUSES.map((status) => (
@@ -261,7 +261,7 @@ export default function Admin() {
                       key={status}
                       type="button"
                       className={`status status-${statusClass(status)}`}
-                      aria-pressed={o.status === status}
+                      aria-pressed={(savingOrder?.id === o.id && savingOrder.row === o.row ? savingOrder.status : o.status) === status}
                       disabled={loading || savingOrder !== null}
                       onClick={() => {
                         if (o.status !== status) changeStatus(o, status);
@@ -271,6 +271,9 @@ export default function Admin() {
                     </button>
                   ))}
                 </div>
+                {savingOrder?.id === o.id && savingOrder.row === o.row && (
+                  <small role="status">Enregistrement en cours…</small>
+                )}
               </header>
               <div className="order-body">
                 <div>

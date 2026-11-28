@@ -69,9 +69,10 @@ describe("page admin", () => {
 
   it("affiche le statut enregistré et conserve ce statut si Google Sheets refuse une modification", async () => {
     fetchOrders.mockResolvedValue({ orders: ORDERS, token: "tok-123" });
+    let rejectSave;
     updateOrderStatus
       .mockResolvedValueOnce({ status: "Livrée" })
-      .mockRejectedValueOnce(new Error("Google Sheets est occupé. Réessayez."));
+      .mockImplementationOnce(() => new Promise((_, reject) => { rejectSave = reject; }));
     render(<MemoryRouter><Admin /></MemoryRouter>);
     login("bon");
 
@@ -82,7 +83,11 @@ describe("page admin", () => {
     await waitFor(() => expect(delivered).toHaveAttribute("aria-pressed", "true"));
     expect(delivered).toHaveClass("status-delivered");
 
-    fireEvent.click(within(group).getByRole("button", { name: "Annulée" }));
+    const cancelled = within(group).getByRole("button", { name: "Annulée" });
+    fireEvent.click(cancelled);
+    expect(cancelled).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("status")).toHaveTextContent("Enregistrement en cours");
+    rejectSave(new Error("Google Sheets est occupé. Réessayez."));
     expect(await screen.findByRole("alert")).toHaveTextContent("Google Sheets est occupé.");
     expect(delivered).toHaveAttribute("aria-pressed", "true");
   });
