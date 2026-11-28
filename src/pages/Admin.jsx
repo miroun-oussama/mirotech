@@ -7,7 +7,7 @@ import WhatsAppIcon from "../components/WhatsAppIcon";
 
 // On ne garde que le jeton de session (30 min) délivré par Google, jamais le mot de passe.
 const STORAGE_KEY = "mirotech-admin-token";
-const ORDER_STATUSES = ["Nouvelle", "Confirmée", "Livrée", "Annulée"];
+const ORDER_STATUSES = ["Nouvelle", "En attente", "Confirmée", "Livrée", "Annulée"];
 
 const readSaved = () => {
   try {
@@ -28,6 +28,7 @@ const save = (value) => {
 const statusClass = (status) => {
   const s = String(status || "").toLowerCase();
   if (s.startsWith("nouv")) return "new";
+  if (s === "en attente") return "pending";
   if (s.startsWith("conf")) return "confirmed";
   if (s.startsWith("livr")) return "delivered";
   if (s.startsWith("annul")) return "cancelled";

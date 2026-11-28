@@ -143,6 +143,7 @@ h3 a:hover{color:var(--gold)}
 .order-total .button{min-height:40px;padding:0 14px;gap:8px;font-size:12px}
 .status{font-size:11px!important;font-weight:700;padding:4px 10px;border-radius:99px;border:1px solid var(--line)}
 .status-new{color:#151515!important;background:var(--gold);border-color:var(--gold)}
+.status-pending{color:#e8def8!important;border-color:#e8def855}
 .status-confirmed{color:#7cc4ff!important;border-color:#7cc4ff55}
 .status-delivered{color:#7fe3a1!important;border-color:#7fe3a155}
 .status-cancelled{color:#ff9d8f!important;border-color:#ff9d8f55}
@@ -152,6 +153,7 @@ h3 a:hover{color:var(--gold)}
 .order-status .status-new{color:var(--gold)!important}
 .order-status .status[aria-pressed="true"]{color:#151515!important;border-color:transparent}
 .order-status .status-new[aria-pressed="true"]{background:var(--gold)}
+.order-status .status-pending[aria-pressed="true"]{background:#e8def8}
 .order-status .status-confirmed[aria-pressed="true"]{background:#7cc4ff}
 .order-status .status-delivered[aria-pressed="true"]{background:#7fe3a1}
 .order-status .status-cancelled[aria-pressed="true"]{background:#ff9d8f}

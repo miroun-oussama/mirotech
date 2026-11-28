@@ -14,6 +14,7 @@ const COLUMN_FORMATS = ["@", "@", "@", "@", "@", "@", "0", "@", "@"]; // texte p
 const STATUS_NEW = "Nouvelle";
 const STATUS_COLORS = new Map([
   [STATUS_NEW, "#fce8b2"],
+  ["En attente", "#e8def8"],
   ["Confirmée", "#d2e3fc"],
   ["Livrée", "#ceead6"],
   ["Annulée", "#fce8e6"],
@@ -69,7 +70,7 @@ const DELIVERY_ZONES = {
 /* ------------------------------ Points d'entrée ------------------------------ */
 
 // Change ce numéro à chaque modification : il permet de vérifier que la NOUVELLE version est bien en ligne.
-const VERSION = "2026-11-27-b";
+const VERSION = "2026-11-28-en-attente";
 const ORDER_SHEET_STYLE = "mirotech-orders-style-v1";
 
 function doGet() {
