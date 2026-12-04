@@ -20,9 +20,10 @@ import { SITE } from "../lib/format";
 import { SIZES, imgProps } from "../lib/img";
 import { DELIVERY_TERMS } from "../lib/delivery";
 import { usePageMeta } from "../lib/usePageMeta";
+import { DEFAULT_OG_IMAGE } from "../lib/productMeta";
 
 const DESCRIPTION =
-  "Découvrez la sélection MIROTECH : AI Box Android, adaptateurs CarPlay & Android Auto et solutions de recharge sans fil.";
+  "MIROTECH, boutique au Maroc : AI Box Android pour voiture, adaptateurs CarPlay & Android Auto sans fil et station de charge sans fil. Paiement à la livraison.";
 
 const BENEFITS = [
   [Wifi, "Connectivité sans fil", "Retrouvez une expérience plus fluide avec les accessoires compatibles sans fil."],
@@ -60,7 +61,7 @@ const faqJsonLd = {
 };
 
 export default function Home() {
-  usePageMeta({ title: "MIROTECH — La technologie, simplement.", description: DESCRIPTION, canonical: `${SITE.url}/` });
+  usePageMeta({ title: "MIROTECH — AI Box Android, CarPlay sans fil et accessoires auto au Maroc", description: DESCRIPTION, canonical: `${SITE.url}/`, image: DEFAULT_OG_IMAGE });
   const [params, setParams] = useSearchParams();
   const active = CATEGORIES.find((c) => c.id === params.get("categorie")) ?? null;
   const list = active ? products.filter((p) => p.categories.includes(active.value)) : products;

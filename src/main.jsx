@@ -21,3 +21,11 @@ const root = document.getElementById("root");
 // Pages prérendues (fiches produit) : on réutilise le HTML existant ; sinon rendu client classique.
 if (prerendered) hydrateRoot(root, app);
 else createRoot(root).render(app);
+
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/service-worker.js").catch((error) => {
+      console.warn("Le service worker de MIROTECH n’a pas pu démarrer.", error);
+    });
+  });
+}

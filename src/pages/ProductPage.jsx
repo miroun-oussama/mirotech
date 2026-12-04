@@ -9,10 +9,10 @@ import QtyStepper from "../components/QtyStepper";
 import NotFound from "./NotFound";
 import { useCart } from "../context/CartContext";
 import { categoryLabelFor, getProduct, products } from "../data/products";
-import { SITE, money } from "../lib/format";
+import { money } from "../lib/format";
 import { DELIVERY_TERMS, FREE_DELIVERY_MESSAGE } from "../lib/delivery";
 import { usePageMeta } from "../lib/usePageMeta";
-import { productMeta } from "../lib/productMeta";
+import { productJsonLd, productMeta } from "../lib/productMeta";
 import { buildQuestionUrl } from "../lib/whatsapp";
 import WhatsAppIcon from "../components/WhatsAppIcon";
 
@@ -87,25 +87,11 @@ const trackInitiateCheckout = () => {
 }, [product.id, variantIndex]);
   usePageMeta(productMeta(product));
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: product.name,
-    description: product.description,
-    image: product.gallery.map((src) => `${SITE.url}${src}`),
-    brand: { "@type": "Brand", name: SITE.name },
-    offers: product.variants.map((v) => ({
-      "@type": "Offer",
-      name: v.label,
-      price: v.price,
-      priceCurrency: "MAD",
-      url: `${SITE.url}/produit/${product.id}`,
-    })),
-  };
-
   return (
     <>
-      <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+      {productJsonLd(product).map((data) => (
+        <script key={data["@type"]} type="application/ld+json">{JSON.stringify(data)}</script>
+      ))}
 
       <div className="section product-page">
         <nav className="breadcrumb" aria-label="Fil d'Ariane">

@@ -44,6 +44,8 @@ for (const page of server.pages()) {
   html = replaceOnce(html, /<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${esc(page.canonical)}">`, "canonical");
   html = replaceOnce(html, /<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${esc(page.title)}">`, "og:title");
   html = replaceOnce(html, /<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${esc(page.description)}">`, "og:description");
+  html = replaceOnce(html, /<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${esc(page.image)}">`, "og:image");
+  html = replaceOnce(html, /<meta name="twitter:image" content="[^"]*">/, `<meta name="twitter:image" content="${esc(page.image)}">`, "twitter:image");
   html = replaceOnce(html, /<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${esc(page.canonical)}">`, "og:url");
   // Image LCP découvrable dès le HTML : mêmes srcset/sizes que l'<img> de la galerie (sinon double téléchargement).
   const preload = `<link rel="preload" as="image" href="${esc(page.lcp.src)}" imagesrcset="${esc(page.lcp.srcSet)}" imagesizes="${esc(page.lcp.sizes)}" fetchpriority="high">`;

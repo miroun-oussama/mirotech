@@ -11,7 +11,7 @@ function setHeadTag(selector, create, attrs) {
 }
 
 /** Met à jour titre, description, canonique et Open Graph pour la page affichée (sans doublons). */
-export function usePageMeta({ title, description, canonical, robots }) {
+export function usePageMeta({ title, description, canonical, robots, image }) {
   useEffect(() => {
     document.title = title;
     const meta = (attr, name, content) =>
@@ -26,6 +26,10 @@ export function usePageMeta({ title, description, canonical, robots }) {
       meta("property", "og:description", description);
     }
     meta("property", "og:title", title);
+    if (image) {
+      meta("property", "og:image", image);
+      meta("name", "twitter:image", image);
+    }
     if (canonical) {
       setHeadTag('link[rel="canonical"]', () => {
         const l = document.createElement("link");
@@ -39,5 +43,5 @@ export function usePageMeta({ title, description, canonical, robots }) {
     const existing = document.head.querySelector('meta[name="robots"]');
     if (robots) meta("name", "robots", robots);
     else existing?.remove();
-  }, [title, description, canonical, robots]);
+  }, [title, description, canonical, robots, image]);
 }

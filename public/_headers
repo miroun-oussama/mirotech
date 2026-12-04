@@ -19,3 +19,9 @@
 # (Règles disjointes : Cloudflare concatène les en-têtes de plusieurs règles correspondantes.)
 /assets/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/service-worker.js
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  Cache-Control: no-cache
