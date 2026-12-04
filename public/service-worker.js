@@ -1,12 +1,15 @@
 const CACHE_PREFIX = "mirotech-offline-";
-const CACHE_NAME = CACHE_PREFIX + "v2";
+const CACHE_VERSION = "dev";
+const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 const OFFLINE_PAGE = "/offline.html";
+const OFFLINE_IMAGES = [];
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const response = await fetch(OFFLINE_PAGE, { cache: "reload" });
     if (!response.ok) throw new Error("Page hors connexion indisponible.");
     const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(OFFLINE_IMAGES);
     // Cloudflare peut rediriger /offline.html vers /offline.
     // La réponse de repli doit rester utilisable pour une navigation en mode redirect: manual.
     await cache.put(OFFLINE_PAGE, new Response(response.body, { headers: response.headers }));
@@ -24,10 +27,17 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-  if (request.method !== "GET" || request.mode !== "navigate") return;
+  if (request.method !== "GET") return;
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (request.destination === "image" && OFFLINE_IMAGES.includes(url.pathname)) {
+    event.respondWith(caches.open(CACHE_NAME).then(async (cache) => {
+      return await cache.match(url.pathname) ?? fetch(request);
+    }));
+    return;
+  }
+  if (request.mode !== "navigate") return;
   if (url.pathname !== "/" && !/^\/produit\/[^/]+\/?$/.test(url.pathname)) return;
 
   event.respondWith(fetch(request).catch(async () => {

@@ -3,6 +3,7 @@
 // Le client « hydrate » ce HTML (src/main.jsx) ; sans lui, dist/index.html reste le repli SPA.
 import fs from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { build } from "vite";
 
@@ -36,6 +37,26 @@ fs.writeFileSync(path.join(dist, "index.html"), homeHtml);
 const adminHtml = replaceOnce(template, /<link rel="manifest" href="\/manifest\.webmanifest">/,
   '<meta name="robots" content="noindex">\n  <link rel="manifest" href="/admin.webmanifest">', "manifest admin");
 fs.writeFileSync(path.join(dist, "miro.html"), adminHtml);
+
+const offlinePath = path.join(dist, "offline.html");
+const offlineProducts = server.offlineProducts();
+const offlineCards = offlineProducts.map((product) => `    <article>
+      <img src="${esc(product.image)}" alt="" width="360" height="270">
+      <h2>${esc(product.name)}</h2>
+      <p>${esc(product.description)}</p>
+      <ul>${product.variants.map(({ label, price }) => `<li>${esc(label)} · <strong>${esc(price)} DH</strong></li>`).join("")}</ul>
+    </article>`).join("\n");
+const offlineHtml = replaceOnce(fs.readFileSync(offlinePath, "utf8"), /<!-- OFFLINE_PRODUCTS -->/, offlineCards, "catalogue hors connexion");
+fs.writeFileSync(offlinePath, offlineHtml);
+
+const workerPath = path.join(dist, "service-worker.js");
+const worker = fs.readFileSync(workerPath, "utf8");
+const offlineImages = [...new Set(offlineProducts.map(({ image }) => image))];
+const cacheVersion = createHash("sha256").update(worker).update(offlineHtml).digest("hex").slice(0, 16);
+const workerWithVersion = replaceOnce(worker, /const CACHE_VERSION = "dev";/, `const CACHE_VERSION = "${cacheVersion}";`, "version du cache");
+fs.writeFileSync(workerPath, replaceOnce(workerWithVersion, /const OFFLINE_IMAGES = \[\];/,
+  `const OFFLINE_IMAGES = ${JSON.stringify(offlineImages)};`, "images hors connexion"));
+
 fs.rmSync(path.join(dist, ".vite"), { recursive: true, force: true });
 
 for (const page of server.pages()) {
