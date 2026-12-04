@@ -17,6 +17,9 @@ const app = (
   </StrictMode>
 );
 const root = document.getElementById("root");
+const manifestLink = document.querySelector('link[rel="manifest"]');
+const manifestPath = /^\/miro\/?$/.test(window.location.pathname) ? "/admin.webmanifest" : "/manifest.webmanifest";
+if (manifestLink?.getAttribute("href") !== manifestPath) manifestLink?.setAttribute("href", manifestPath);
 
 // Pages prérendues (fiches produit) : on réutilise le HTML existant ; sinon rendu client classique.
 if (prerendered) hydrateRoot(root, app);

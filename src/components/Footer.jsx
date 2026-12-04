@@ -1,12 +1,13 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { SITE } from "../lib/format";
 import { LOGO, imgProps } from "../lib/img";
 
 export default function Footer() {
+  const { pathname } = useLocation();
   return (
     <footer className="footer">
       <div className="footer-top">
-        <Link className="brand brand-footer" to="/">
+        <Link className="brand brand-footer" to="/" reloadDocument={/^\/miro\/?$/.test(pathname)}>
           <img {...imgProps(LOGO, "(max-width: 650px) 154px, 210px", { fallbackWidth: 420 })} alt="MIROTECH" className="brand-logo" />
         </Link>
         <p>

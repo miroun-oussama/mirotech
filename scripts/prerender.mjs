@@ -33,6 +33,9 @@ if (!home) throw new Error("manifest Vite : chunk src/pages/Home.jsx introuvable
 const homeHtml = replaceOnce(template, /<\/head>/, `  <link rel="modulepreload" crossorigin href="/${home.file}">
 </head>`, "</head>");
 fs.writeFileSync(path.join(dist, "index.html"), homeHtml);
+const adminHtml = replaceOnce(template, /<link rel="manifest" href="\/manifest\.webmanifest">/,
+  '<meta name="robots" content="noindex">\n  <link rel="manifest" href="/admin.webmanifest">', "manifest admin");
+fs.writeFileSync(path.join(dist, "miro.html"), adminHtml);
 fs.rmSync(path.join(dist, ".vite"), { recursive: true, force: true });
 
 for (const page of server.pages()) {

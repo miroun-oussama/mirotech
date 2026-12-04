@@ -42,55 +42,67 @@ const instructions = {
   android: <>Dans Chrome, ouvrez le menu <strong>⋮</strong> et cherchez <strong>Installer l’application</strong> ou <strong>Ajouter à l’écran d’accueil</strong>.</>,
 };
 
-export default function PWAInstallPrompt({ blocked, automaticAllowed, menuOpen, closeMenu, restoreFocus }) {
+export default function PWAInstallPrompt({ admin = false, pathname, blocked, automaticAllowed, menuOpen, closeMenu, restoreFocus }) {
   const [platform, setPlatform] = useState(null);
   const [nativePrompt, setNativePrompt] = useState(null);
   const [standalone, setStandalone] = useState(false);
   const [installed, setInstalled] = useState(false);
-  const [delayElapsed, setDelayElapsed] = useState(false);
+  const [bottomReached, setBottomReached] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
   const [showInstructions, setShowInstructions] = useState(false);
   const [prompting, setPrompting] = useState(false);
   const dialogRef = useRef(null);
+  const dismissKey = admin ? DISMISS_KEY + "-admin" : DISMISS_KEY;
+  const installedKey = admin ? INSTALLED_KEY + "-admin" : INSTALLED_KEY;
 
   useEffect(() => {
     const device = getPlatform();
     setPlatform(device);
-    if (!device.mobile) return undefined;
+    if (!device.mobile && !admin) return undefined;
 
     const display = window.matchMedia("(display-mode: standalone)");
     const updateDisplay = () => setStandalone(display.matches || navigator.standalone === true);
     updateDisplay();
-    setInstalled(readStorage(INSTALLED_KEY) === "true");
-    setDismissed(Number(readStorage(DISMISS_KEY)) > Date.now());
+    setNativePrompt(null);
+    setInstalled(readStorage(installedKey) === "true");
+    setDismissed(Number(readStorage(dismissKey)) > Date.now());
 
     const onPrompt = (event) => {
       event.preventDefault();
       // Un nouvel événement peut indiquer que l’application a été désinstallée.
-      writeStorage(INSTALLED_KEY, "false");
+      writeStorage(installedKey, "false");
       setInstalled(false);
       setNativePrompt(event);
     };
     const onInstalled = () => {
-      writeStorage(INSTALLED_KEY, "true");
+      writeStorage(installedKey, "true");
       setInstalled(true);
       setNativePrompt(null);
     };
-    const timer = window.setTimeout(() => setDelayElapsed(true), 3000);
     display.addEventListener("change", updateDisplay);
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
     return () => {
-      window.clearTimeout(timer);
       display.removeEventListener("change", updateDisplay);
       window.removeEventListener("beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
     };
-  }, []);
+  }, [admin, dismissKey, installedKey]);
 
-  const available = platform?.mobile && !standalone && !installed;
-  const automatic = automaticAllowed && delayElapsed && !dismissed && (nativePrompt || platform?.manual);
+  useEffect(() => {
+    setBottomReached(false);
+    if (!automaticAllowed || !platform?.mobile) return undefined;
+    const onScroll = () => {
+      const { scrollTop, scrollHeight, clientHeight } = document.scrollingElement ?? document.documentElement;
+      if (scrollTop > 0 && scrollHeight - scrollTop - clientHeight <= 24) setBottomReached(true);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [automaticAllowed, pathname, platform]);
+
+  const available = (platform?.mobile || (admin && nativePrompt)) && !standalone && !installed;
+  const automatic = (admin || (automaticAllowed && bottomReached)) && !dismissed && (nativePrompt || platform?.manual);
   const visible = available && !blocked && !menuOpen && !prompting && (manualOpen || automatic);
   useEffect(() => {
     if (visible && manualOpen) dialogRef.current?.focus();
@@ -98,7 +110,7 @@ export default function PWAInstallPrompt({ blocked, automaticAllowed, menuOpen, 
 
   function dismiss() {
     if (manualOpen || dialogRef.current?.contains(document.activeElement)) restoreFocus();
-    writeStorage(DISMISS_KEY, String(Date.now() + SEVEN_DAYS));
+    writeStorage(dismissKey, String(Date.now() + SEVEN_DAYS));
     setDismissed(true);
     setManualOpen(false);
     setShowInstructions(false);
@@ -115,7 +127,7 @@ export default function PWAInstallPrompt({ blocked, automaticAllowed, menuOpen, 
       await nativePrompt.prompt();
       const { outcome } = await nativePrompt.userChoice;
       if (outcome === "accepted") {
-        writeStorage(INSTALLED_KEY, "true");
+        writeStorage(installedKey, "true");
         setInstalled(true);
         if (manualOpen) restoreFocus();
       } else dismiss();
@@ -132,7 +144,7 @@ export default function PWAInstallPrompt({ blocked, automaticAllowed, menuOpen, 
   const method = platform.manual || "android";
   return (
     <>
-      <button type="button" className="pwa-menu-trigger" disabled={blocked} onClick={() => {
+      <button type="button" className={`pwa-menu-trigger${admin ? " pwa-menu-trigger-admin" : ""}`} disabled={blocked} onClick={() => {
         setManualOpen(true);
         closeMenu();
       }}>
@@ -155,13 +167,15 @@ export default function PWAInstallPrompt({ blocked, automaticAllowed, menuOpen, 
             <X size={20} aria-hidden="true" />
           </button>
           <img {...imgProps(LOGO, "118px", { fallbackWidth: 270 })} alt="MIROTECH" />
-          <h2 id="pwa-install-title">Installer MIROTECH</h2>
+          <h2 id="pwa-install-title">{admin ? "Installer MIROTECH Admin" : "Installer MIROTECH"}</h2>
           <p id="pwa-install-description">
             {platform.manual?.startsWith("external")
               ? `Ouvrez MIROTECH dans ${method === "external-ios" ? "Safari" : "Chrome"} pour installer l’application.`
               : method === "safari"
                 ? "Dans Safari, touchez Partager → Sur l’écran d’accueil."
-                : "Retrouvez la boutique directement sur votre écran d’accueil."}
+                : admin
+                  ? "Ouvrez directement l’espace admin depuis votre écran d’accueil."
+                  : "Retrouvez la boutique directement sur votre écran d’accueil."}
           </p>
           {showInstructions && <p role="status">{instructions[method]}</p>}
           <div className="pwa-install-actions">

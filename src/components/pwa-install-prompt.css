@@ -1,20 +1,24 @@
 .main-nav .pwa-menu-trigger {
   display: none;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-height: 44px;
+  padding: .5rem .75rem;
+  border: 1px solid #71ee99;
+  border-radius: .5rem;
+  background: #111315;
+  color: #71ee99;
+  font: inherit;
+}
+
+.main-nav .pwa-menu-trigger-admin {
+  display: inline-flex;
 }
 
 @media (max-width: 900px) {
   .main-nav .pwa-menu-trigger {
     display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: .5rem;
-    min-height: 44px;
-    padding: .5rem .75rem;
-    border: 1px solid #71ee99;
-    border-radius: .5rem;
-    background: #111315;
-    color: #71ee99;
-    font: inherit;
   }
 }
 

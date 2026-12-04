@@ -25,3 +25,6 @@
 
 /manifest.webmanifest
   Cache-Control: no-cache
+
+/admin.webmanifest
+  Cache-Control: no-cache
