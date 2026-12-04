@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "identifier": "urn:air:mirotech.ma:docs:llms-txt",
+      "displayName": "MIROTECH — présentation de la boutique et du catalogue",
+      "type": "text/markdown",
+      "url": "https://mirotech.ma/llms.txt",
+      "description": "Boutique marocaine d'accessoires électroniques et de technologie automobile (AI Box Android, adaptateurs CarPlay & Android Auto sans fil, recharge sans fil). Paiement à la livraison.",
+      "representativeQueries": [
+        "Où acheter un adaptateur CarPlay sans fil au Maroc ?",
+        "Prix d'une AI Box Android pour voiture au Maroc",
+        "Boutique MIROTECH paiement à la livraison"
+      ]
+    }
+  ]
+}
