@@ -49,17 +49,21 @@ describe("page admin", () => {
     expect(sessionStorage.getItem("mirotech-admin-token")).toBeNull();
   });
 
-  it("liste les commandes, calcule le CA hors annulées et filtre par recherche", async () => {
-    fetchOrders.mockResolvedValue({ orders: ORDERS, token: "tok-123", sheetUrl: "https://docs.google.com/spreadsheets/d/x" });
+  it("liste les commandes, calcule le CA des livraisons et filtre par recherche", async () => {
+    const orders = [
+      ...ORDERS,
+      { ...ORDERS[0], id: "MT-250102-0003", row: 4, name: "Amine", status: "Livrée", total: "430" },
+      { ...ORDERS[0], id: "MT-250102-0004", row: 5, name: "Nadia", status: "Confirmée", total: 550 },
+    ];
+    fetchOrders.mockResolvedValue({ orders, token: "tok-123", sheetUrl: "https://docs.google.com/spreadsheets/d/x" });
     render(<MemoryRouter><Admin /></MemoryRouter>);
     login("bon");
     expect(await screen.findByText("Karim")).toBeInTheDocument();
     expect(fetchOrders).toHaveBeenCalledWith({ password: "bon" });
     expect(screen.getByText("Sara")).toBeInTheDocument();
-    // CA : 219 (la commande annulée de 1 719 DH n'est pas comptée)
-    expect(screen.getByText("Chiffre d'affaires (hors annulées)").nextSibling).toHaveTextContent("219");
+    expect(screen.getByText("Chiffre d'affaires (commandes livrées)").nextSibling).toHaveTextContent(/^430 DH$/);
 
-    fireEvent.change(screen.getByLabelText("Rechercher une commande"), { target: { value: "agdal" } });
+    fireEvent.change(screen.getByLabelText("Rechercher une commande"), { target: { value: "karim" } });
     expect(screen.getByText("Karim")).toBeInTheDocument();
     expect(screen.queryByText("Sara")).not.toBeInTheDocument();
 
@@ -83,11 +87,14 @@ describe("page admin", () => {
     login("bon");
 
     const group = await screen.findByRole("group", { name: "Statut de la commande MT-250102-0002" });
+    const revenue = screen.getByText("Chiffre d'affaires (commandes livrées)").nextSibling;
+    expect(revenue).toHaveTextContent(/^0 DH$/);
     const delivered = within(group).getByRole("button", { name: "Livrée" });
     fireEvent.click(delivered);
     expect(updateOrderStatus).toHaveBeenCalledWith("tok-123", expect.objectContaining({ id: "MT-250102-0002", row: 3 }), "Livrée");
     await waitFor(() => expect(delivered).toHaveAttribute("aria-pressed", "true"));
     expect(delivered).toHaveClass("status-delivered");
+    expect(revenue).toHaveTextContent(/^219 DH$/);
 
     const cancelled = within(group).getByRole("button", { name: "Annulée" });
     fireEvent.click(cancelled);
@@ -96,6 +103,7 @@ describe("page admin", () => {
     rejectSave(new Error("Google Sheets est occupé. Réessayez."));
     expect(await screen.findByRole("alert")).toHaveTextContent("Google Sheets est occupé.");
     expect(delivered).toHaveAttribute("aria-pressed", "true");
+    expect(revenue).toHaveTextContent(/^219 DH$/);
   });
 
   it("la déconnexion efface la session", async () => {

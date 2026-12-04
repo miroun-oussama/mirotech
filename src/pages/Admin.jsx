@@ -131,7 +131,10 @@ export default function Admin() {
     });
   }, [orders, query, statusFilter]);
   const revenue = useMemo(
-    () => orders.filter((o) => statusClass(o.status) !== "cancelled").reduce((n, o) => n + (Number(o.total) || 0), 0),
+    () => orders.reduce((total, order) => {
+      if (statusClass(order.status) !== "delivered") return total;
+      return total + (Number(order.total) || 0);
+    }, 0),
     [orders],
   );
 
@@ -230,7 +233,7 @@ export default function Admin() {
           <strong>{orders.length}</strong>
         </div>
         <div>
-          <span>Chiffre d'affaires (hors annulées)</span>
+          <span>Chiffre d'affaires (commandes livrées)</span>
           <strong>{money(revenue)}</strong>
         </div>
         <div>
