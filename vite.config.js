@@ -4,6 +4,8 @@ import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // JS/CSS hachés dans /static (cache immutable, cf. public/_headers) ; /assets reste réservé aux images sources.
+  build: { assetsDir: "static" },
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test-setup.js"],

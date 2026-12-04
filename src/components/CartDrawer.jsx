@@ -8,6 +8,7 @@ import { minPrice, products } from "../data/products";
 import { useDialog } from "../lib/useDialog";
 import { DELIVERY_FEES, DELIVERY_RATES, FREE_DELIVERY_MESSAGE, isFreeDelivery } from "../lib/delivery";
 import { money } from "../lib/format";
+import { SIZES, imgProps } from "../lib/img";
 
 export default function CartDrawer() {
   const { lines, count, total, cartOpen, closeCart, openCheckout, setQty, removeItem } = useCart();
@@ -49,7 +50,7 @@ export default function CartDrawer() {
               {products.slice(0, 3).map((p) => (
                 <li key={p.id}>
                   <Link to={`/produit/${p.id}`} onClick={closeCart}>
-                    <img src={p.image} alt="" loading="lazy" style={p.fit ? { objectFit: p.fit } : undefined} />
+                    <img {...imgProps(p.image, SIZES.card, { fallbackWidth: 540 })} alt="" loading="lazy" decoding="async" style={p.fit ? { objectFit: p.fit } : undefined} />
                     <span>
                       <b>{p.name}</b>
                       <small>
@@ -71,7 +72,7 @@ export default function CartDrawer() {
                 return (
                   <li className="cart-line" key={l.key}>
                     <Link to={to} onClick={closeCart} className="cart-line-img" tabIndex={-1} aria-hidden="true">
-                      <img src={l.product.image} alt="" style={l.product.fit ? { objectFit: l.product.fit } : undefined} />
+                      <img {...imgProps(l.product.image, SIZES.cartRow, { fallbackWidth: 168 })} alt="" decoding="async" style={l.product.fit ? { objectFit: l.product.fit } : undefined} />
                     </Link>
                     <div className="cart-line-body">
                       <h4>

@@ -1,16 +1,27 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState } from "react";
 import { cartCount, cartLines, cartReducer, cartTotal, loadCart, persistCart } from "../lib/cart";
+import { prerendered } from "../lib/hydration";
 
 const CartContext = createContext(null);
 
 export function CartProvider({ children }) {
-  const [cart, dispatch] = useReducer(cartReducer, undefined, loadCart);
+  // Page prérendue : le premier rendu doit correspondre au HTML serveur (panier vide) ; le panier enregistré
+  // est relu juste après, et rien n'est écrit dans localStorage tant qu'il n'a pas été relu.
+  const [cart, dispatch] = useReducer(cartReducer, undefined, () => (prerendered ? [] : loadCart()));
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [storageRead, setStorageRead] = useState(!prerendered);
 
   useEffect(() => {
-    persistCart(cart);
-  }, [cart]);
+    if (prerendered) {
+      dispatch({ type: "replace", cart: loadCart() });
+      setStorageRead(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (storageRead) persistCart(cart);
+  }, [cart, storageRead]);
 
   // Synchronise plusieurs onglets ouverts sur la boutique.
   useEffect(() => {

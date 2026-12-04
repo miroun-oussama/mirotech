@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import { ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import Lightbox from "./Lightbox";
+import { SIZES, imgProps, imgSrc } from "../lib/img";
 
 /** Galerie swipeable (tactile) avec miniatures et flèches. */
 export default function ProductGallery({ images, name, startIndex = 0, fit }) {
@@ -19,6 +20,26 @@ export default function ProductGallery({ images, name, startIndex = 0, fit }) {
   const go = useCallback((i) => embla?.scrollTo(i), [embla]);
   const many = images.length > 1;
 
+  // Seule la photo affichée (et ses voisines) est demandée au départ : les autres photos et les miniatures
+  // se chargent une fois la page inactive, pour ne pas concurrencer l'image LCP.
+  const [loadAll, setLoadAll] = useState(false);
+  useEffect(() => {
+    let timer;
+    const start = () => {
+      timer = setTimeout(() => (window.requestIdleCallback ?? ((cb) => cb()))(() => setLoadAll(true)), 600);
+    };
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("load", start);
+    };
+  }, []);
+  const near = (i) => {
+    const gap = Math.abs(i - index);
+    return Math.min(gap, images.length - gap) <= 1;
+  };
+
   return (
     <div className="product-gallery">
       <div className="gallery-main" role="group" aria-roledescription="carrousel" aria-label={`Photos de ${name}`}>
@@ -26,7 +47,9 @@ export default function ProductGallery({ images, name, startIndex = 0, fit }) {
           <div className="embla-track">
             {images.map((src, i) => (
               <div className="embla-slide" key={src} aria-label={`Photo ${i + 1} sur ${images.length}`}>
-                <img src={src} alt={`${name} — vue ${i + 1}`} loading={i === startIndex ? "eager" : "lazy"} draggable="false" style={fit ? { objectFit: fit } : undefined} onClick={() => setZoom(true)} />
+                {(i === startIndex || loadAll || near(i)) && (
+                  <img {...imgProps(src, SIZES.gallery)} alt={`${name} — vue ${i + 1}`} {...(i === startIndex ? { loading: "eager", fetchPriority: "high" } : { loading: "lazy", fetchPriority: "low", decoding: "async" })} draggable="false" style={fit ? { objectFit: fit } : undefined} onClick={() => setZoom(true)} />
+                )}
               </div>
             ))}
           </div>
@@ -58,7 +81,7 @@ export default function ProductGallery({ images, name, startIndex = 0, fit }) {
               aria-label={`Afficher la photo ${i + 1}`}
               aria-pressed={i === index}
             >
-              <img src={src} alt="" loading="lazy" />
+              {loadAll && <img src={imgSrc(src, 168)} width="84" height="84" alt="" loading="lazy" decoding="async" />}
             </button>
           ))}
         </div>

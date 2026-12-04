@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useDialog } from "../lib/useDialog";
+import { SIZES, imgProps } from "../lib/img";
 
 /** Photo en grand : Échap pour fermer, flèches du clavier pour naviguer. */
 export default function Lightbox({ images, index, name, onIndex, onClose }) {
@@ -30,7 +31,7 @@ export default function Lightbox({ images, index, name, onIndex, onClose }) {
           <ChevronLeft size={22} aria-hidden="true" />
         </button>
       )}
-      <img src={images[index]} alt={`${name} — vue ${index + 1}`} />
+      <img {...imgProps(images[index], SIZES.lightbox, { fallbackWidth: 1080 })} alt={`${name} — vue ${index + 1}`} />
       {many && (
         <button className="gallery-arrow next" onClick={next} aria-label="Photo suivante">
           <ChevronRight size={22} aria-hidden="true" />

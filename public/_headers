@@ -1,5 +1,21 @@
 /*
-Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://connect.facebook.net https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://www.facebook.com https://connect.facebook.net https://mirotech.ma; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.facebook.com https://connect.facebook.net; frame-src 'self' https://www.facebook.com https://connect.facebook.net; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self' https://www.facebook.com https://connect.facebook.net
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://connect.facebook.net https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://www.facebook.com https://connect.facebook.net https://mirotech.ma; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.facebook.com https://connect.facebook.net; frame-src 'self' https://www.facebook.com https://connect.facebook.net; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self' https://www.facebook.com https://connect.facebook.net
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
+
+# JS/CSS hachés par Vite : jamais modifiés sous le même nom.
+/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Polices et variantes d'images : noms versionnés (v17, hash du contenu).
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/img/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Images historiques (mêmes noms si remplacées) : cache d'un jour, puis revalidation en arrière-plan.
+# (Règles disjointes : Cloudflare concatène les en-têtes de plusieurs règles correspondantes.)
+/assets/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { ShoppingBag } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { FREE_DELIVERY_MESSAGE } from "../lib/delivery";
+import { LOGO, imgProps } from "../lib/img";
 
 const NAV = [
   ["/#catalogue", "Boutique"],
@@ -28,7 +29,7 @@ export default function Header() {
       <div className="announcement">{FREE_DELIVERY_MESSAGE}</div>
       <header className="site-header">
         <Link className="brand" to="/" aria-label="MIROTECH, accueil" onClick={() => setMenuOpen(false)}>
-          <img src="/assets/mirotech-logo-transparent.png" alt="MIROTECH" className="brand-logo" />
+          <img {...imgProps(LOGO, "(max-width: 650px) 154px, 210px", { fallbackWidth: 420 })} alt="MIROTECH" className="brand-logo" />
         </Link>
         <nav className={`main-nav${menuOpen ? " open" : ""}`} aria-label="Navigation principale">
           {NAV.map(([to, label]) => (

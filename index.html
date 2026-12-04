@@ -2,14 +2,20 @@
 <html lang="fr">
 <head>
   
-<!-- Meta Pixel Code -->
+<!-- Meta Pixel Code (chargement différé : le script fbevents.js n'est téléchargé qu'à la première interaction ou ~3 s après le chargement).
+     Le stub fbq met en file d'attente init/PageView/ViewContent/AddToCart… ; tout est rejoué une seule fois à l'arrivée du script. -->
 <script>
 !function(f,b,e,v,n,t,s)
 {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
 n.callMethod.apply(n,arguments):n.queue.push(arguments)};
 if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;
-s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}
+n.queue=[];
+var done=0,evs=['pointerdown','keydown','touchstart','scroll','wheel'];
+function load(){if(done)return;done=1;
+for(var i=0;i<evs.length;i++)b.removeEventListener(evs[i],load,true);
+t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}
+for(var i=0;i<evs.length;i++)b.addEventListener(evs[i],load,{capture:!0,passive:!0});
+f.addEventListener('load',function(){setTimeout(function(){(f.requestIdleCallback||function(c){c()})(load)},3000)})}
 (window, document,'script','https://connect.facebook.net/en_US/fbevents.js');
 fbq('init', '1494371695948897');
 fbq('track', 'PageView');
@@ -31,9 +37,8 @@ fbq('track', 'PageView');
   <link rel="icon" href="/favicon.ico?v=2" sizes="48x48">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png?v=2">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preload" href="/fonts/dm-sans-v17-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/manrope-v23-latin.woff2" as="font" type="font/woff2" crossorigin>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"Store","name":"MIROTECH","url":"https://mirotech.ma/","description":"Accessoires électroniques et technologie automobile.","sameAs":["https://www.instagram.com/mirotech0/"]}
   </script>

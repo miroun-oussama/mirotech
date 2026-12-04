@@ -19,8 +19,8 @@ export const products = [
     label: "AI BOX ANDROID",
     description:
       "Boîtier multimédia Android pour voiture. Choisissez la configuration mémoire adaptée à votre usage.",
-    image: "/assets/ai-box-premium-02.jpg",
-    gallery: ["/assets/ai-box-premium-01.jpg", "/assets/ai-box-premium-02.jpg"],
+    image: "/assets/ai-box-premium-02.webp",
+    gallery: ["/assets/ai-box-premium-01.webp", "/assets/ai-box-premium-02.webp"],
     variants: [
       { label: "2 Go RAM / 16 Go", price: 650 },
       { label: "2 Go RAM / 32 Go", price: 750 },
@@ -35,11 +35,11 @@ export const products = [
     label: "AI BOX ANDROID",
     description:
       "Boîtier Android pour enrichir le système multimédia compatible de votre véhicule.",
-    image: "/assets/ai-box-standard-03.jpg",
+    image: "/assets/ai-box-standard-03.webp",
     gallery: [
-      "/assets/ai-box-standard-01.jpg",
-      "/assets/ai-box-standard-02.jpg",
-      "/assets/ai-box-standard-03.jpg",
+      "/assets/ai-box-standard-01.webp",
+      "/assets/ai-box-standard-02.webp",
+      "/assets/ai-box-standard-03.webp",
     ],
     variants: [
       { label: "2 Go RAM / 16 Go", price: 550 },
@@ -54,11 +54,11 @@ export const products = [
     label: "CHARGE & POWER",
     description:
       "Une station multi-appareils avec affichage horaire et zones de recharge sans fil. Vérifiez les appareils compatibles et les conditions de charge.",
-    image: "/assets/chargeur-5-en-1-02.jpg",
+    image: "/assets/chargeur-5-en-1-02.webp",
     gallery: [
-      "/assets/chargeur-5-en-1-01.jpg",
-      "/assets/chargeur-5-en-1-02.jpg",
-      "/assets/chargeur-5-en-1-03.jpg",
+      "/assets/chargeur-5-en-1-01.webp",
+      "/assets/chargeur-5-en-1-02.webp",
+      "/assets/chargeur-5-en-1-03.webp",
     ],
     variants: [{ label: "Station 5-en-1", price: 385 }],
     compat:
@@ -97,15 +97,15 @@ export const products = [
         note: "متوافق فقط مع السيارات اللي فيها CarPlay أو Android Auto بالكابل من الأصل.",
       },
     ],
-    image: "/assets/adaptateur-carplay-01.jpg",
+    image: "/assets/adaptateur-carplay-01.webp",
     fit: "contain", // visuel type affiche : ne pas rogner le titre
     gallery: [
-      "/assets/adaptateur-carplay-01.jpg",
-      "/assets/adaptateur-carplay-03.jpg",
-      "/assets/adaptateur-carplay-04.jpg",
-      "/assets/adaptateur-carplay-05.jpg",
-      "/assets/adaptateur-carplay-02.jpg",
-      "/assets/adaptateur-carplay-06.jpg",
+      "/assets/adaptateur-carplay-01.webp",
+      "/assets/adaptateur-carplay-03.webp",
+      "/assets/adaptateur-carplay-04.webp",
+      "/assets/adaptateur-carplay-05.webp",
+      "/assets/adaptateur-carplay-02.webp",
+      "/assets/adaptateur-carplay-06.webp",
     ],
     variants: [{ label: "Adaptateur 2-en-1", price: 219 }],
     freeDelivery: true, // aussi dans CATALOGUE de google-apps-script/Code.gs

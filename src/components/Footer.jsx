@@ -1,12 +1,13 @@
 import { Link } from "react-router-dom";
 import { SITE } from "../lib/format";
+import { LOGO, imgProps } from "../lib/img";
 
 export default function Footer() {
   return (
     <footer className="footer">
       <div className="footer-top">
         <Link className="brand brand-footer" to="/">
-          <img src="/assets/mirotech-logo-transparent.png" alt="MIROTECH" className="brand-logo" />
+          <img {...imgProps(LOGO, "(max-width: 650px) 154px, 210px", { fallbackWidth: 420 })} alt="MIROTECH" className="brand-logo" />
         </Link>
         <p>
           Accessoires électroniques

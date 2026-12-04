@@ -1,15 +1,36 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import App from "./App";
 import * as orders from "./lib/orders";
 
-const renderAt = (path) =>
-  render(
+// Accueil, suivi, admin, panier et checkout sont chargés à la demande (React.lazy) : on pré-charge les modules
+// pour que le montage soit immédiat, puis on simule le premier geste de l'utilisateur (monte le panier fermé).
+beforeAll(() =>
+  Promise.all([
+    import("./pages/Home"),
+    import("./pages/Admin"),
+    import("./pages/OrderTracking"),
+    import("./components/CartDrawer"),
+    import("./components/CheckoutModal"),
+  ]),
+);
+
+const flush = () => act(async () => {});
+
+const renderAt = async (path, { interact = true } = {}) => {
+  const view = render(
     <MemoryRouter initialEntries={[path]}>
       <App />
     </MemoryRouter>,
   );
+  await flush();
+  if (interact) {
+    fireEvent.pointerDown(document.body);
+    await flush();
+  }
+  return view;
+};
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -18,9 +39,9 @@ describe("boutique", () => {
   it("ouvre le suivi depuis Contact et affiche le statut de la commande", async () => {
     const lookup = vi.spyOn(orders, "trackOrder").mockResolvedValue({ status: "Livrée" });
     try {
-      renderAt("/");
+      await renderAt("/");
       fireEvent.click(screen.getByRole("link", { name: "Suivre ma commande" }));
-      fireEvent.change(screen.getByLabelText("Numéro de commande"), { target: { value: "mt-261122-0001" } });
+      fireEvent.change(await screen.findByLabelText("Numéro de commande"), { target: { value: "mt-261122-0001" } });
       fireEvent.change(screen.getByLabelText("Téléphone"), { target: { value: "+212 6 12 34 56 78" } });
       fireEvent.click(screen.getByRole("button", { name: "Voir le statut" }));
       expect(await screen.findByText("Livrée")).toBeInTheDocument();
@@ -30,8 +51,8 @@ describe("boutique", () => {
     }
   });
 
-  it("affiche les 4 produits et filtre par catégorie", () => {
-    renderAt("/");
+  it("affiche les 4 produits et filtre par catégorie", async () => {
+    await renderAt("/");
     expect(screen.getAllByRole("heading", { level: 3 }).filter((h) => h.closest(".product-card"))).toHaveLength(4);
     fireEvent.click(screen.getByRole("button", { name: "Recharge" }));
     const cards = document.querySelectorAll(".product-card");
@@ -39,8 +60,8 @@ describe("boutique", () => {
     expect(within(cards[0]).getByText(/Station de charge/)).toBeInTheDocument();
   });
 
-  it("ajoute une variante au panier, met à jour le prix et persiste", () => {
-    renderAt("/produit/ai-premium");
+  it("ajoute une variante au panier, met à jour le prix et persiste", async () => {
+    await renderAt("/produit/ai-premium");
     fireEvent.click(screen.getByRole("button", { name: /4 Go RAM \/ 64 Go/ }));
     expect(screen.getAllByText("990 DH").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: /Ajouter au panier/ }));
@@ -51,8 +72,8 @@ describe("boutique", () => {
     expect(document.querySelector(".cart-drawer")).not.toHaveAttribute("inert");
   });
 
-  it("le panier est fermé (inert) par défaut et Échap le referme", () => {
-    renderAt("/produit/carplay-2in1");
+  it("le panier est fermé (inert) par défaut et Échap le referme", async () => {
+    await renderAt("/produit/carplay-2in1");
     const drawer = document.querySelector(".cart-drawer");
     expect(drawer).not.toHaveClass("open");
     expect(drawer).toHaveAttribute("inert");
@@ -62,8 +83,8 @@ describe("boutique", () => {
     expect(drawer).not.toHaveClass("open");
   });
 
-  it("le panier ouvre le formulaire de commande (sans WhatsApp) et garde les saisies après Échap", () => {
-    renderAt("/produit/carplay-2in1");
+  it("le panier ouvre le formulaire de commande (sans WhatsApp) et garde les saisies après Échap", async () => {
+    await renderAt("/produit/carplay-2in1");
     fireEvent.click(screen.getByRole("button", { name: /Ajouter au panier/ }));
     fireEvent.click(within(document.querySelector(".cart-drawer")).getByRole("button", { name: /^Commander/ }));
     fireEvent.change(screen.getByLabelText("Nom ou prénom"), { target: { value: "Sara Alaoui" } });
@@ -74,21 +95,29 @@ describe("boutique", () => {
     expect(document.body.innerHTML).not.toMatch(/Envoyer la commande sur WhatsApp/);
   });
 
-  it("ne plante pas avec un panier stocké obsolète", () => {
+  it("monte le panier à la demande, même sans geste préalable", async () => {
+    await renderAt("/produit/carplay-2in1", { interact: false });
+    expect(document.querySelector(".cart-drawer")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Ajouter au panier/ }));
+    await flush();
+    expect(document.querySelector(".cart-drawer")).toHaveClass("open");
+  });
+
+  it("ne plante pas avec un panier stocké obsolète", async () => {
     localStorage.setItem("mirotech-cart", JSON.stringify([{ key: "x", id: "disparu", variantIndex: 0, qty: 1 }]));
-    renderAt("/");
+    await renderAt("/");
     expect(screen.getByRole("button", { name: /Ouvrir le panier \(0 article/ })).toBeInTheDocument();
   });
 
-  it("affiche une page 404 pour un produit inconnu", () => {
-    renderAt("/produit/inconnu");
+  it("affiche une page 404 pour un produit inconnu", async () => {
+    await renderAt("/produit/inconnu");
     expect(screen.getByText(/n'existe pas/)).toBeInTheDocument();
   });
 });
 
 describe("panier et fiche produit (améliorations)", () => {
-  it("la quantité choisie sur la fiche est ajoutée au panier", () => {
-    renderAt("/produit/carplay-2in1");
+  it("la quantité choisie sur la fiche est ajoutée au panier", async () => {
+    await renderAt("/produit/carplay-2in1");
     const product = document.querySelector(".product-detail");
     fireEvent.click(within(product).getByRole("button", { name: /Augmenter la quantité/ }));
     fireEvent.click(within(product).getByRole("button", { name: /Augmenter la quantité/ }));
@@ -98,8 +127,8 @@ describe("panier et fiche produit (améliorations)", () => {
     expect(within(document.querySelector(".cart-drawer")).getByText("Commander · 657 DH", { exact: false })).toBeInTheDocument();
   });
 
-  it("le panier permet de changer la quantité et de retirer l'article, puis propose des produits", () => {
-    renderAt("/produit/carplay-2in1");
+  it("le panier permet de changer la quantité et de retirer l'article, puis propose des produits", async () => {
+    await renderAt("/produit/carplay-2in1");
     fireEvent.click(screen.getByRole("button", { name: /Ajouter au panier/ }));
     const drawer = within(document.querySelector(".cart-drawer"));
     fireEvent.click(drawer.getByRole("button", { name: /Augmenter la quantité/ }));
@@ -109,24 +138,24 @@ describe("panier et fiche produit (améliorations)", () => {
     expect(drawer.getByRole("list", { name: /Produits à découvrir/ })).toBeInTheDocument();
   });
 
-  it("la photo s'agrandit dans une fenêtre et se ferme avec Échap", () => {
-    renderAt("/produit/ai-premium");
+  it("la photo s'agrandit dans une fenêtre et se ferme avec Échap", async () => {
+    await renderAt("/produit/ai-premium");
     fireEvent.click(screen.getByRole("button", { name: "Agrandir la photo" }));
     expect(screen.getByRole("dialog", { name: /photo/i })).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: /photo/i })).not.toBeInTheDocument();
   });
 
-  it("les informations de livraison et de retours sont repliables", () => {
-    renderAt("/produit/ai-premium");
+  it("les informations de livraison et de retours sont repliables", async () => {
+    await renderAt("/produit/ai-premium");
     expect(screen.getByText(/20 DH à Casablanca et 40 DH/)).toBeInTheDocument();
     expect(screen.getByText(/Retours & assistance/)).toBeInTheDocument();
   });
 });
 
 describe("accueil", () => {
-  it("présente la commande en 3 étapes, la FAQ factuelle et les catégories du hero", () => {
-    renderAt("/");
+  it("présente la commande en 3 étapes, la FAQ factuelle et les catégories du hero", async () => {
+    await renderAt("/");
     expect(screen.getByRole("heading", { name: /Commander en 3 étapes/ })).toBeInTheDocument();
     expect(screen.getByText("Comment se passe le paiement ?")).toBeInTheDocument();
     expect(screen.getByText(/paiement à la livraison \/ COD/)).toBeInTheDocument();
@@ -137,11 +166,11 @@ describe("accueil", () => {
 });
 
 describe("adresse de l'administration", () => {
-  it("/miro affiche la connexion et /admin n'existe plus", () => {
-    const first = renderAt("/miro");
+  it("/miro affiche la connexion et /admin n'existe plus", async () => {
+    const first = await renderAt("/miro");
     expect(screen.getByRole("heading", { name: "Commandes" })).toBeInTheDocument();
     first.unmount();
-    renderAt("/admin");
+    await renderAt("/admin");
     expect(screen.getByText(/n'existe pas/)).toBeInTheDocument();
   });
 });

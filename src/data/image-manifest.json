@@ -1,0 +1,195 @@
+{
+ "/assets/adaptateur-carplay-01.webp": {
+  "w": 1080,
+  "h": 1080,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1080
+  ],
+  "base": "/img/adaptateur-carplay-01",
+  "hash": "bb64420a"
+ },
+ "/assets/adaptateur-carplay-02.webp": {
+  "w": 1279,
+  "h": 1279,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1080
+  ],
+  "base": "/img/adaptateur-carplay-02",
+  "hash": "9a340c95"
+ },
+ "/assets/adaptateur-carplay-03.webp": {
+  "w": 1080,
+  "h": 1080,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1080
+  ],
+  "base": "/img/adaptateur-carplay-03",
+  "hash": "d2e1f46f"
+ },
+ "/assets/adaptateur-carplay-04.webp": {
+  "w": 1080,
+  "h": 1080,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1080
+  ],
+  "base": "/img/adaptateur-carplay-04",
+  "hash": "4f3aebaf"
+ },
+ "/assets/adaptateur-carplay-05.webp": {
+  "w": 1080,
+  "h": 1080,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1080
+  ],
+  "base": "/img/adaptateur-carplay-05",
+  "hash": "32186c43"
+ },
+ "/assets/adaptateur-carplay-06.webp": {
+  "w": 1080,
+  "h": 1080,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1080
+  ],
+  "base": "/img/adaptateur-carplay-06",
+  "hash": "f5ed7dc3"
+ },
+ "/assets/ai-box-premium-01.webp": {
+  "w": 1041,
+  "h": 1500,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1041
+  ],
+  "base": "/img/ai-box-premium-01",
+  "hash": "5388c8ea"
+ },
+ "/assets/ai-box-premium-02.webp": {
+  "w": 1084,
+  "h": 1500,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1080
+  ],
+  "base": "/img/ai-box-premium-02",
+  "hash": "2cbb696b"
+ },
+ "/assets/ai-box-standard-01.webp": {
+  "w": 1284,
+  "h": 1264,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1080
+  ],
+  "base": "/img/ai-box-standard-01",
+  "hash": "eb6c8651"
+ },
+ "/assets/ai-box-standard-02.webp": {
+  "w": 1284,
+  "h": 1281,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1080
+  ],
+  "base": "/img/ai-box-standard-02",
+  "hash": "a4a5406c"
+ },
+ "/assets/ai-box-standard-03.webp": {
+  "w": 1176,
+  "h": 1500,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1080
+  ],
+  "base": "/img/ai-box-standard-03",
+  "hash": "a70ca4c2"
+ },
+ "/assets/chargeur-5-en-1-01.webp": {
+  "w": 1125,
+  "h": 1500,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1080
+  ],
+  "base": "/img/chargeur-5-en-1-01",
+  "hash": "4bca343e"
+ },
+ "/assets/chargeur-5-en-1-02.webp": {
+  "w": 1170,
+  "h": 950,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1080
+  ],
+  "base": "/img/chargeur-5-en-1-02",
+  "hash": "1daa3d75"
+ },
+ "/assets/chargeur-5-en-1-03.webp": {
+  "w": 1170,
+  "h": 946,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1080
+  ],
+  "base": "/img/chargeur-5-en-1-03",
+  "hash": "3b6b80e2"
+ },
+ "/assets/mirotech-logo-transparent.webp": {
+  "w": 1400,
+  "h": 345,
+  "widths": [
+   270,
+   420,
+   840
+  ],
+  "base": "/img/mirotech-logo-transparent",
+  "hash": "9798338d"
+ }
+}

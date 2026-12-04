@@ -17,6 +17,7 @@ import ProductCard from "../components/ProductCard";
 import Reveal from "../components/Reveal";
 import { CATEGORIES, products } from "../data/products";
 import { SITE } from "../lib/format";
+import { SIZES, imgProps } from "../lib/img";
 import { DELIVERY_TERMS } from "../lib/delivery";
 import { usePageMeta } from "../lib/usePageMeta";
 
@@ -142,7 +143,7 @@ export default function Home() {
 
       <section className="feature-band">
         <div className="feature-visual">
-          <img src="/assets/chargeur-5-en-1-03.jpg" alt="Station de recharge sans fil multi-appareils" loading="lazy" />
+          <img {...imgProps("/assets/chargeur-5-en-1-03.webp", SIZES.half)} alt="Station de recharge sans fil multi-appareils" loading="lazy" decoding="async" />
           <span className="visual-tag">MIROTECH / DAILY TECH</span>
         </div>
         <Reveal className="feature-copy" y={16}>

@@ -12,6 +12,7 @@ import { categoryLabelFor, getProduct, products } from "../data/products";
 import { SITE, money } from "../lib/format";
 import { DELIVERY_TERMS, FREE_DELIVERY_MESSAGE } from "../lib/delivery";
 import { usePageMeta } from "../lib/usePageMeta";
+import { productMeta } from "../lib/productMeta";
 import { buildQuestionUrl } from "../lib/whatsapp";
 import WhatsAppIcon from "../components/WhatsAppIcon";
 
@@ -84,11 +85,7 @@ const trackInitiateCheckout = () => {
     ],
   });
 }, [product.id, variantIndex]);
-  usePageMeta({
-    title: `${product.name} — MIROTECH`,
-    description: product.description,
-    canonical: `${SITE.url}/produit/${product.id}`,
-  });
+  usePageMeta(productMeta(product));
 
   const jsonLd = {
     "@context": "https://schema.org",
