@@ -20,6 +20,9 @@ export async function render(url) {
     <StaticRouter location={url}>
       <App />
     </StaticRouter>,
+    // Sans cela, React « externalise » les gros blocs Suspense (> ~12 Kio) dans un segment caché déplacé par un script :
+    // le contenu n'est alors visible qu'après exécution de ce script (LCP retardé, décalage de mise en page).
+    { progressiveChunkSize: Number.MAX_SAFE_INTEGER },
   );
   return new Response(prelude).text();
 }

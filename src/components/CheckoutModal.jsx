@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion, useReducedMotion } from "motion/react";
+import { LazyMotion, domAnimation, m, useReducedMotion } from "motion/react";
 import { CheckCircle2, Loader2, ShoppingBag, Truck, X } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { useDialog } from "../lib/useDialog";
@@ -121,7 +121,8 @@ export default function CheckoutModal({ apiUrl = ORDERS_API_URL }) {
   return (
     <div className="modal-backdrop show" onClick={(e) => e.target === e.currentTarget && close()}>
       {/* Entrée seulement : à la fermeture la fenêtre disparaît tout de suite (focus et scroll rendus). */}
-      <motion.div
+      <LazyMotion features={domAnimation}>
+      <m.div
         className="checkout-modal"
         role="dialog"
         aria-modal="true"
@@ -268,7 +269,8 @@ export default function CheckoutModal({ apiUrl = ORDERS_API_URL }) {
             </form>
           </>
         )}
-      </motion.div>
+      </m.div>
+      </LazyMotion>
     </div>
   );
 }

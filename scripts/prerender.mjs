@@ -26,8 +26,18 @@ const replaceOnce = (html, re, value, label) => {
   return html.replace(re, () => value);
 };
 
+// Accueil (chargé à la demande) : précharge son chunk dès le HTML pour éviter la cascade index → Home.
+const manifestPath = path.join(dist, ".vite", "manifest.json");
+const home = Object.values(JSON.parse(fs.readFileSync(manifestPath, "utf8"))).find((c) => c.src === "src/pages/Home.jsx");
+if (!home) throw new Error("manifest Vite : chunk src/pages/Home.jsx introuvable");
+const homeHtml = replaceOnce(template, /<\/head>/, `  <link rel="modulepreload" crossorigin href="/${home.file}">
+</head>`, "</head>");
+fs.writeFileSync(path.join(dist, "index.html"), homeHtml);
+fs.rmSync(path.join(dist, ".vite"), { recursive: true, force: true });
+
 for (const page of server.pages()) {
   const app = await server.render(page.url);
+  if (/<template id="B:|\$RC\(/.test(app)) throw new Error(`${page.url} : le prérendu contient des segments Suspense différés`);
   let html = template;
   html = replaceOnce(html, /<title>.*?<\/title>/s, `<title>${esc(page.title)}</title>`, "title");
   html = replaceOnce(html, /<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(page.description)}">`, "description");

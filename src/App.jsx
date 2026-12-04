@@ -76,7 +76,8 @@ export default function App() {
       <ScrollManager />
       <Header />
       <main id="contenu" tabIndex={-1}>
-        <Suspense fallback={null}>
+        {/* Réserve la hauteur d'un écran pendant le chargement d'une page : le pied de page ne « saute » pas (CLS). */}
+        <Suspense fallback={<div className="route-fallback" aria-hidden="true" />}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/produit/:id" element={<ProductPage />} />
