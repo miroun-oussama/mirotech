@@ -46,7 +46,8 @@ const CATALOGUE = {
     "variants": [
       { "label": "2 Go RAM / 16 Go", "price": 550 },
       { "label": "2 Go RAM / 32 Go", "price": 690 }
-    ]
+    ],
+    "freeDelivery": true
   },
   "charger-5in1": {
     "name": "Station de charge sans fil 5-en-1",

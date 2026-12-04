@@ -6,14 +6,25 @@ export default function ProductDescription({ blocks }) {
         <section key={b.lang} lang={b.lang} dir={b.lang === "ar" ? "rtl" : "ltr"}>
           <h2>{b.title}</h2>
           <p>{b.text}</p>
+          {b.pointsTitle && <h3 dir="auto">{b.pointsTitle}</h3>}
           <ul>
-            {b.points.map(([icon, label]) => (
+            {b.points.map(([icon, label, heading]) => (
               <li key={label}>
-                <span aria-hidden="true">{icon}</span> {label}
+                {icon && <span aria-hidden="true">{icon}</span>}
+                <bdi>{heading && <><strong>{heading}</strong>{" "}</>}{label}</bdi>
               </li>
             ))}
           </ul>
+          {b.noteTitle && <h3 dir="auto">{b.noteTitle}</h3>}
           <p className="product-description-note">{b.note}</p>
+          {b.noteFollowUp && <p>{b.noteFollowUp}</p>}
+          {b.delivery && (
+            <>
+              <h3 dir="auto">{b.deliveryTitle}</h3>
+              <ul>{b.delivery.map((text) => <li key={text} dir="auto">{text}</li>)}</ul>
+            </>
+          )}
+          {b.closing && <h3>{b.closing}</h3>}
         </section>
       ))}
     </div>

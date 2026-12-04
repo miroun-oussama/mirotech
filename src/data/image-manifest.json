@@ -142,6 +142,70 @@
   "base": "/img/ai-box-standard-03",
   "hash": "a70ca4c2"
  },
+ "/assets/ai-box-standard-04.webp": {
+  "w": 1198,
+  "h": 1316,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1080
+  ],
+  "base": "/img/ai-box-standard-04",
+  "hash": "fbfb794d"
+ },
+ "/assets/ai-box-standard-05.webp": {
+  "w": 647,
+  "h": 640,
+  "widths": [
+   168,
+   360,
+   540,
+   647
+  ],
+  "base": "/img/ai-box-standard-05",
+  "hash": "f47cd22f"
+ },
+ "/assets/ai-box-standard-06.webp": {
+  "w": 1080,
+  "h": 1350,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1080
+  ],
+  "base": "/img/ai-box-standard-06",
+  "hash": "4eecb270"
+ },
+ "/assets/ai-box-standard-07.webp": {
+  "w": 1080,
+  "h": 1350,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1080
+  ],
+  "base": "/img/ai-box-standard-07",
+  "hash": "1459dcd5"
+ },
+ "/assets/ai-box-standard-08.webp": {
+  "w": 1080,
+  "h": 1350,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1080
+  ],
+  "base": "/img/ai-box-standard-08",
+  "hash": "6c0e5567"
+ },
  "/assets/chargeur-5-en-1-01.webp": {
   "w": 1125,
   "h": 1500,
