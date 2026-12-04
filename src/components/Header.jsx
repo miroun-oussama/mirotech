@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ShoppingBag } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { FREE_DELIVERY_MESSAGE } from "../lib/delivery";
 import { LOGO, imgProps } from "../lib/img";
+import PWAInstallPrompt from "./PWAInstallPrompt";
 
 const NAV = [
   ["/#catalogue", "Boutique"],
@@ -13,7 +14,8 @@ const NAV = [
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const { count, openCart } = useCart();
+  const menuToggle = useRef(null);
+  const { count, openCart, cartOpen, checkoutOpen } = useCart();
   const { pathname, search } = useLocation();
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -37,6 +39,13 @@ export default function Header() {
               {label}
             </Link>
           ))}
+          <PWAInstallPrompt
+            blocked={cartOpen || checkoutOpen}
+            automaticAllowed={pathname === "/" || pathname.startsWith("/produit/")}
+            menuOpen={menuOpen}
+            closeMenu={() => setMenuOpen(false)}
+            restoreFocus={() => menuToggle.current?.focus()}
+          />
         </nav>
         <button className="cart-trigger" onClick={openCart} aria-label={`Ouvrir le panier (${count} article${count > 1 ? "s" : ""})`}>
           <ShoppingBag size={19} aria-hidden="true" />
@@ -44,6 +53,7 @@ export default function Header() {
           <b>{count}</b>
         </button>
         <button
+          ref={menuToggle}
           className="menu-toggle"
           aria-label={menuOpen ? "Fermer le menu" : "Ouvrir le menu"}
           aria-expanded={menuOpen}

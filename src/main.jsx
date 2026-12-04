@@ -23,9 +23,11 @@ if (prerendered) hydrateRoot(root, app);
 else createRoot(root).render(app);
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
+  const registerWorker = () => {
     navigator.serviceWorker.register("/service-worker.js").catch((error) => {
       console.warn("Le service worker de MIROTECH n’a pas pu démarrer.", error);
     });
-  });
+  };
+  if (document.readyState === "complete") registerWorker();
+  else window.addEventListener("load", registerWorker, { once: true });
 }

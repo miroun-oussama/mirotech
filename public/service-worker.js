@@ -1,11 +1,16 @@
 const CACHE_PREFIX = "mirotech-offline-";
-const CACHE_NAME = CACHE_PREFIX + "v1";
+const CACHE_NAME = CACHE_PREFIX + "v2";
 const OFFLINE_PAGE = "/offline.html";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.add(new Request(OFFLINE_PAGE, { cache: "reload" }))),
-  );
+  event.waitUntil((async () => {
+    const response = await fetch(OFFLINE_PAGE, { cache: "reload" });
+    if (!response.ok) throw new Error("Page hors connexion indisponible.");
+    const cache = await caches.open(CACHE_NAME);
+    // Cloudflare peut rediriger /offline.html vers /offline.
+    // La réponse de repli doit rester utilisable pour une navigation en mode redirect: manual.
+    await cache.put(OFFLINE_PAGE, new Response(response.body, { headers: response.headers }));
+  })());
 });
 
 self.addEventListener("activate", (event) => {
