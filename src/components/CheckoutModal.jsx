@@ -34,6 +34,7 @@ export default function CheckoutModal({ apiUrl = ORDERS_API_URL }) {
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const [orderId, setOrderId] = useState("");
+  const [confirmedTotal, setConfirmedTotal] = useState(null);
   const [honeypot, setHoneypot] = useState("");
   // Les saisies restent en mémoire tant que la page est ouverte, même si la fenêtre est fermée.
   const [values, setValues] = useState(EMPTY);
@@ -65,6 +66,7 @@ export default function CheckoutModal({ apiUrl = ORDERS_API_URL }) {
     if (status === "done") {
       setStatus("idle");
       setOrderId("");
+      setConfirmedTotal(null);
     }
     setError("");
     setFieldErrors({});
@@ -113,6 +115,8 @@ export default function CheckoutModal({ apiUrl = ORDERS_API_URL }) {
       });
       requestIdRef.current = newRequestId();
       setOrderId(res.orderId || "");
+      const serverTotal = Number(res.total);
+      setConfirmedTotal(Number.isFinite(serverTotal) ? serverTotal : null);
       setValues(EMPTY);
       setZone("");
       clear();
@@ -150,6 +154,11 @@ export default function CheckoutModal({ apiUrl = ORDERS_API_URL }) {
             {orderId && (
               <p className="order-id">
                 N° de commande : <strong>{orderId}</strong>
+              </p>
+            )}
+            {confirmedTotal !== null && (
+              <p className="order-id">
+                Total confirmé : <strong>{money(confirmedTotal)}</strong>
               </p>
             )}
             <p className="checkout-note">
