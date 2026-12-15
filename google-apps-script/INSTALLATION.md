@@ -77,13 +77,19 @@ Le navigateur n'envoie pas de prix : il envoie seulement les références de pro
 
 ## 5. Relier et publier le site
 
-1. À la racine du projet, configure la variable d'environnement de build :
-   ```
-   VITE_ORDERS_API_URL=https://script.google.com/macros/s/XXXXXXXX/exec
-   ```
-2. Sur l'hébergeur du site, configure la même variable d'environnement.
-3. Relance le build et publie le site après les modifications de l'interface.
-4. Sur l'URL publique Apps Script `/exec`, la réponse GET doit afficher le service `mirotech-orders` et la version `2026-12-15-dynamic-order-notifications-v2`.
+L'URL publique de l'application Web Apps Script est configurée directement dans `src/lib/orders.js`, dans la constante `ORDERS_API_URL`. Le site, la page admin et le suivi des commandes utilisent cette même constante.
+
+URL actuellement configurée :
+```
+https://script.google.com/macros/s/AKfycbzpqDqM8ToEba0kZYDHiV3GpptPhYn_GXyIIg201xC_hxT8eAkzr7V2ke8lUfGM-A5FOg/exec
+```
+
+Quand tu crées un nouveau déploiement Apps Script avec une URL différente :
+1. Remplace l'URL dans `src/lib/orders.js`.
+2. Committe le changement sur GitHub ; l'intégration Cloudflare Workers Builds déclenche automatiquement un nouveau build de production après la fusion sur `main`.
+3. Vérifie l'URL Apps Script `/exec` dans un navigateur : la réponse GET doit afficher `ok: true`, le service `mirotech-orders` et la version `2026-12-15-dynamic-prices-email-whatsapp-v2`.
+
+Ne configure pas une ancienne valeur `VITE_ORDERS_API_URL` qui pourrait remplacer l'URL active : le dépôt utilise maintenant l'URL déclarée dans `src/lib/orders.js`.
 
 ## 6. Meta Conversions API
 
