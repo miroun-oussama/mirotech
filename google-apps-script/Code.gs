@@ -3,7 +3,7 @@
  *
  * À coller dans Extensions > Apps Script du Google Sheet des commandes.
  * Voir INSTALLATION.md. Le mot de passe admin n'est JAMAIS écrit ici :
- * il se règle dans Paramètres du projet > Propriétés du script > ADMIN_PASSWORD (6 scaractères minimum).
+ * il se règle dans Paramètres du projet > Propriétés du script > ADMIN_PASSWORD (6 caractères minimum).
  *
  * @OnlyCurrentDoc
  */
