@@ -530,7 +530,7 @@ function updateOrderStatus_(body) {
     SpreadsheetApp.flush();
 
     // Préparer Purchase uniquement lors du premier passage à Livrée.
-   if (body.status === "Livrée") {
+   if (body.status === "Livrée" && previousStatus !== "Livrée") {
   purchaseData = {
     orderId: String(order[1]),
     name: String(order[2]),
