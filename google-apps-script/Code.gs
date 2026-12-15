@@ -9,8 +9,8 @@
  */
 
 const SHEET_NAME = "Commandes";
-const HEADERS = ["Date", "N° commande", "Nom et prénom", "Téléphone", "Ville et adresse", "Articles", "Total (DH)", "Paiement", "Statut"];
-const COLUMN_FORMATS = ["@", "@", "@", "@", "@", "@", "0", "@", "@"]; // texte partout (garde le 0 du téléphone), nombre pour le total
+const HEADERS = ["Date", "N° commande", "Nom et prénom", "Téléphone", "Ville et adresse", "Articles", "Total (DH)", "Paiement", "Statut", "WhatsApp Token Confirm", "WhatsApp Token Cancel", "WhatsApp Status", "WhatsApp Message ID"];
+const COLUMN_FORMATS = ["@", "@", "@", "@", "@", "@", "0", "@", "@", "@", "@", "@", "@"]; // texte partout (garde le 0 du téléphone), nombre pour le total
 const STATUS_NEW = "Nouvelle";
 const STATUS_COLORS = new Map([
   [STATUS_NEW, "#fce8b2"],
@@ -71,7 +71,7 @@ const DELIVERY_ZONES = {
 /* ------------------------------ Points d'entrée ------------------------------ */
 
 // Change ce numéro à chaque modification : il permet de vérifier que la NOUVELLE version est bien en ligne.
-const VERSION = "2026-12-11-prix-premium";
+const VERSION = "2026-12-15-dynamic-order-notifications-v1";
 const ORDER_SHEET_STYLE = "mirotech-orders-style-v1";
 
 function doGet() {
@@ -88,6 +88,7 @@ function doPost(e) {
     if (body.action === "list") return json_(listOrders_(body));
     if (body.action === "updateStatus") return json_(updateOrderStatus_(body));
     if (body.action === "logout") return json_(logout_(body));
+    if (body.action === "whatsappReply") return json_(handleWhatsAppReply_(body));
     return json_({ ok: false, error: "Action inconnue." });
   } catch (err) {
     return json_({ ok: false, error: "Requête invalide." });
@@ -157,6 +158,8 @@ function createOrder_(body) {
     return { ok: false, error: "Le serveur est occupé. Réessayez dans quelques secondes." };
   }
   let orderId = "";
+  const confirmToken = Utilities.getUuid() + Utilities.getUuid().replace(/-/g, "");
+  const cancelToken = Utilities.getUuid() + Utilities.getUuid().replace(/-/g, "");
   try {
     // Même requête renvoyée (timeout, double clic) : on renvoie le même n° sans écrire une 2e ligne.
     if (requestId) {
@@ -192,6 +195,10 @@ function createOrder_(body) {
       total,
       "Paiement à la livraison",
       STATUS_NEW,
+      confirmToken,
+      cancelToken,
+      "En attente d'envoi",
+      "",
     ]]);
     range.setBackground(STATUS_COLORS.get(STATUS_NEW));
     range.setVerticalAlignment("middle").setWrap(true);
@@ -204,12 +211,13 @@ function createOrder_(body) {
     lock.releaseLock();
   }
   // L'e-mail part après la libération du verrou : il ne bloque plus les autres commandes.
+  const order = { orderId: orderId, name: name, phone: phone, address: address, lines: lines, total: total, confirmToken: confirmToken, cancelToken: cancelToken };
   notify_(orderId, name, phone, address, lines, total);
+  sendWhatsAppConfirmation_(order);
   return { ok: true, orderId: orderId, total: total };
 }
 
-// Optionnel : si la propriété NOTIFY_EMAIL est définie, vous recevez un e-mail à chaque commande
-// (et vous voyez tout de suite un éventuel spam).
+// E-mail admin : le montant provient du total recalculé côté serveur à partir du catalogue.
 function notify_(orderId, name, phone, address, lines, total) {
   try {
     const to = PropertiesService.getScriptProperties().getProperty("NOTIFY_EMAIL");
@@ -217,10 +225,170 @@ function notify_(orderId, name, phone, address, lines, total) {
     MailApp.sendEmail(
       to,
       "Nouvelle commande " + orderId + " — " + total + " DH",
-      name + " — " + phone + " — " + address + "\n\n" + lines.join("\n") + "\n\nTotal : " + total + " DH (paiement à la livraison)"
+      name + " — " + phone + " — " + address + "\n\n" + lines.join("\n") + "\n\nTotal à encaisser : " + total + " DH (paiement à la livraison)"
     );
   } catch (err) {
-    /* l'e-mail ne doit jamais empêcher l'enregistrement de la commande */
+    console.error("Notification e-mail MIROTECH : " + (err && err.message ? err.message : String(err)));
+  }
+}
+
+function sendWhatsAppConfirmation_(order) {
+  const props = PropertiesService.getScriptProperties();
+  const apiKey = props.getProperty("KAPSO_API_KEY");
+  const phoneNumberId = props.getProperty("KAPSO_PHONE_NUMBER_ID");
+  const templateName = props.getProperty("KAPSO_TEMPLATE_NAME") || "mirotech_confirmation_commande";
+  const language = props.getProperty("KAPSO_TEMPLATE_LANGUAGE") || "fr";
+  if (!apiKey || !phoneNumberId) {
+    updateWhatsAppLog_(order.orderId, "Non configuré : KAPSO_API_KEY / KAPSO_PHONE_NUMBER_ID manquant", "");
+    return false;
+  }
+
+  const localPhone = normalizePhone_(order.phone);
+  if (!localPhone) {
+    updateWhatsAppLog_(order.orderId, "Échec : numéro invalide", "");
+    return false;
+  }
+  const to = "212" + localPhone.substring(1);
+  const payload = {
+    messaging_product: "whatsapp",
+    to: to,
+    type: "template",
+    template: {
+      name: templateName,
+      language: { code: language },
+      components: [
+        { type: "body", parameters: [
+          { type: "text", parameter_name: "customer_name", text: String(order.name) },
+          { type: "text", parameter_name: "order_id", text: String(order.orderId) },
+          { type: "text", parameter_name: "order_total", text: String(order.total) }
+        ]},
+        { type: "button", sub_type: "quick_reply", index: "0", parameters: [{ type: "payload", payload: order.confirmToken }] },
+        { type: "button", sub_type: "quick_reply", index: "1", parameters: [{ type: "payload", payload: order.cancelToken }] }
+      ]
+    }
+  };
+
+  try {
+    const response = UrlFetchApp.fetch("https://api.kapso.ai/meta/whatsapp/v24.0/" + encodeURIComponent(phoneNumberId) + "/messages", {
+      method: "post",
+      contentType: "application/json",
+      headers: { "X-API-Key": apiKey },
+      payload: JSON.stringify(payload),
+      muteHttpExceptions: true
+    });
+    const statusCode = response.getResponseCode();
+    const responseText = response.getContentText();
+    let result = {};
+    try { result = JSON.parse(responseText); } catch (_) {}
+    const messageId = result && result.messages && result.messages[0] ? String(result.messages[0].id || "") : "";
+    if (statusCode >= 200 && statusCode < 300) {
+      updateWhatsAppLog_(order.orderId, "Message envoyé à Kapso", messageId);
+      return true;
+    }
+    updateWhatsAppLog_(order.orderId, "Échec HTTP " + statusCode + " : " + responseText.slice(0, 250), "");
+    console.error("Kapso WhatsApp HTTP " + statusCode + " : " + responseText.slice(0, 500));
+    return false;
+  } catch (err) {
+    updateWhatsAppLog_(order.orderId, "Erreur : " + String(err && err.message || err).slice(0, 200), "");
+    console.error("Kapso WhatsApp : " + (err && err.message ? err.message : String(err)));
+    return false;
+  }
+}
+
+function updateWhatsAppLog_(orderId, status, messageId) {
+  try {
+    const sheet = getSheet_();
+    const lastRow = sheet.getLastRow();
+    if (lastRow < 2) return;
+    const ids = sheet.getRange(2, 2, lastRow - 1, 1).getDisplayValues();
+    const matches = [];
+    ids.forEach((r, i) => { if (String(r[0]) === String(orderId)) matches.push(i + 2); });
+    if (matches.length !== 1) return;
+    const row = matches[0];
+    sheet.getRange(row, 12).setValue(status);
+    if (messageId) sheet.getRange(row, 13).setValue(messageId);
+  } catch (err) {
+    console.error("Journal WhatsApp : " + (err && err.message ? err.message : String(err)));
+  }
+}
+
+function handleWhatsAppReply_(body) {
+  const props = PropertiesService.getScriptProperties();
+  const expected = props.getProperty("KAPSO_WEBHOOK_SECRET") || "";
+  if (!expected || !safeEqual_(String(body.secret || ""), expected)) {
+    return { ok: false, error: "Non autorisé." };
+  }
+  const phone = normalizePhone_(body.phone);
+  const token = String(body.payload || "").trim();
+  if (!phone || !token || token.length > 200) return { ok: false, error: "Réponse invalide." };
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { ok: false, error: "Feuille occupée." };
+  let result = null;
+  try {
+    const sheet = getSheet_();
+    const lastRow = sheet.getLastRow();
+    if (lastRow < 2) return { ok: false, error: "Commande introuvable." };
+    const values = sheet.getRange(2, 1, lastRow - 1, HEADERS.length).getValues();
+    for (let i = 0; i < values.length; i++) {
+      const r = values[i];
+      const row = i + 2;
+      const isConfirm = safeEqual_(String(r[9] || ""), token);
+      const isCancel = safeEqual_(String(r[10] || ""), token);
+      if ((isConfirm || isCancel) && normalizePhone_(r[3]) === phone) {
+        const currentStatus = String(r[8] || "");
+        if (currentStatus !== STATUS_NEW && currentStatus !== "En attente") {
+          result = { duplicate: true, status: currentStatus, orderId: String(r[1]), phone: phone };
+          break;
+        }
+        const nextStatus = isConfirm ? "Confirmée" : "Annulée";
+        sheet.getRange(row, 9).setValue(nextStatus);
+        sheet.getRange(row, 1, 1, HEADERS.length).setBackground(STATUS_COLORS.get(nextStatus));
+        sheet.getRange(row, 10, 1, 2).clearContent();
+        sheet.getRange(row, 12).setValue("Réponse client : " + nextStatus);
+        SpreadsheetApp.flush();
+        result = { duplicate: false, status: nextStatus, orderId: String(r[1]), phone: phone };
+        break;
+      }
+    }
+  } finally {
+    lock.releaseLock();
+  }
+  if (!result) return { ok: false, error: "Réponse expirée ou commande introuvable." };
+  if (!result.duplicate) {
+    const message = result.status === "Confirmée"
+      ? "Merci ! Votre commande " + result.orderId + " est confirmée. MIROTECH vous contactera pour la livraison."
+      : "Votre commande " + result.orderId + " a été annulée comme demandé. Merci de nous avoir informés.";
+    sendWhatsAppText_(result.phone, message);
+  }
+  return { ok: true, status: result.status, duplicate: !!result.duplicate };
+}
+
+function sendWhatsAppText_(localPhone, message) {
+  const props = PropertiesService.getScriptProperties();
+  const apiKey = props.getProperty("KAPSO_API_KEY");
+  const phoneNumberId = props.getProperty("KAPSO_PHONE_NUMBER_ID");
+  if (!apiKey || !phoneNumberId) return false;
+  const phone = normalizePhone_(localPhone);
+  if (!phone) return false;
+  const payload = {
+    messaging_product: "whatsapp",
+    to: "212" + phone.substring(1),
+    type: "text",
+    text: { body: message }
+  };
+  try {
+    const response = UrlFetchApp.fetch("https://api.kapso.ai/meta/whatsapp/v24.0/" + encodeURIComponent(phoneNumberId) + "/messages", {
+      method: "post",
+      contentType: "application/json",
+      headers: { "X-API-Key": apiKey },
+      payload: JSON.stringify(payload),
+      muteHttpExceptions: true
+    });
+    return response.getResponseCode() >= 200 && response.getResponseCode() < 300;
+  } catch (err) {
+    console.error("Réponse WhatsApp : " + (err && err.message ? err.message : String(err)));
+    return false;
   }
 }
 
@@ -306,7 +474,7 @@ function trackOrder_(body) {
     const matches = rows.filter(([id, , storedPhone]) => id === orderId &&
       safeEqual_(normalizePhone_(storedPhone) || "", phone));
     if (matches.length === 1) {
-      const status = matches[0][HEADERS.length - 2];
+      const status = matches[0][7];
       return { ok: true, status: STATUS_COLORS.has(status) ? status : "En cours de traitement" };
     }
   }
@@ -448,7 +616,7 @@ function formatOrdersSheet_(sheet) {
     .setWrap(true);
   sheet.setRowHeight(1, 42);
   sheet.setFrozenRows(Math.max(1, sheet.getFrozenRows()));
-  const widths = [155, 140, 175, 130, 255, 280, 100, 170, 120];
+  const widths = [155, 140, 175, 130, 255, 280, 100, 170, 120, 220, 220, 220, 230];
   widths.forEach((width, index) => sheet.setColumnWidth(index + 1, width));
 }
 
@@ -459,6 +627,12 @@ function getSheet_() {
   if (sheet.getLastRow() === 0) {
     sheet.getRange(1, 1, 1, HEADERS.length).setNumberFormats([COLUMN_FORMATS.map(function () { return "@"; })]);
     sheet.appendRow(HEADERS);
+    formatOrdersSheet_(sheet);
+  } else if (sheet.getLastColumn() < HEADERS.length) {
+    const firstMissing = sheet.getLastColumn() + 1;
+    const missing = HEADERS.slice(firstMissing - 1);
+    sheet.getRange(1, firstMissing, 1, missing.length).setValues([missing]);
+    sheet.getRange(1, firstMissing, sheet.getMaxRows(), missing.length).setNumberFormat("@");
     formatOrdersSheet_(sheet);
   }
   return sheet;
