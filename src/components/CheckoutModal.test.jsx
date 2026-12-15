@@ -110,7 +110,7 @@ describe("formulaire Commander", () => {
   });
 
   it("envoie la commande SANS passer par WhatsApp, vide le panier et affiche « commande envoyée »", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true, orderId: "MT-250101-0001" }) });
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true, orderId: "MT-250101-0001", total: 239 }) });
     const openMock = vi.spyOn(window, "open").mockImplementation(() => null);
     vi.stubGlobal("fetch", fetchMock);
     setup();
@@ -118,6 +118,8 @@ describe("formulaire Commander", () => {
     submit();
     expect(await screen.findByText("Votre commande a été envoyée !")).toBeInTheDocument();
     expect(screen.getByText("MT-250101-0001")).toBeInTheDocument();
+    expect(screen.getByText(/Total confirmé/)).toBeInTheDocument();
+    expect(screen.getByText("239 DH")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Suivre ma commande" })).toHaveAttribute("href", "/suivi-commande");
     expect(posts(fetchMock)).toHaveLength(1); // + 1 GET de réveil d'Apps Script, qui n'envoie aucune donnée
     const body = JSON.parse(posts(fetchMock)[0][1].body);
