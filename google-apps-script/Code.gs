@@ -3,14 +3,14 @@
  *
  * À coller dans Extensions > Apps Script du Google Sheet des commandes.
  * Voir INSTALLATION.md. Le mot de passe admin n'est JAMAIS écrit ici :
- * il se règle dans Paramètres du projet > Propriétés du script > ADMIN_PASSWORD (6 caractères minimum).
+ * il se règle dans Paramètres du projet > Propriétés du script > ADMIN_PASSWORD (6 scaractères minimum).
  *
  * @OnlyCurrentDoc
  */
 
 const SHEET_NAME = "Commandes";
-const HEADERS = ["Date", "N° commande", "Nom et prénom", "Téléphone", "Ville et adresse", "Articles", "Total (DH)", "Paiement", "Statut", "WhatsApp Token Confirm", "WhatsApp Token Cancel", "WhatsApp Status", "WhatsApp Message ID"];
-const COLUMN_FORMATS = ["@", "@", "@", "@", "@", "@", "0", "@", "@", "@", "@", "@", "@"]; // texte partout (garde le 0 du téléphone), nombre pour le total
+const HEADERS = ["Date", "N° commande", "Nom et prénom", "Téléphone", "Ville et adresse", "Articles", "Total (DH)", "Paiement", "Statut", "Meta fbp", "Meta fbc", "User Agent", "Meta Purchase Status", "WhatsApp Token Confirm", "WhatsApp Token Cancel", "WhatsApp Status", "WhatsApp Message ID"];
+const COLUMN_FORMATS = ["@", "@", "@", "@", "@", "@", "0", "@", "@", "@", "@", "@", "@", "@", "@", "@", "@"]; // texte partout (garde le 0 du téléphone), nombre pour le total
 const STATUS_NEW = "Nouvelle";
 const STATUS_COLORS = new Map([
   [STATUS_NEW, "#fce8b2"],
@@ -61,17 +61,18 @@ const CATALOGUE = {
 };
 // CATALOGUE-END
 
-// Livraison : mêmes montants que src/lib/delivery.js (un test automatique vérifie la synchronisation).
-const FREE_DELIVERY_MIN = 300; // offerte quand le sous-total dépasse ce montant
+// Livraison : ces règles doivent rester identiques à src/lib/delivery.js.
+const FREE_DELIVERY_MIN = 300;
 const DELIVERY_ZONES = {
   casablanca: { label: "Casablanca", fee: 20 },
   autre: { label: "autre ville", fee: 40 },
 };
 
+
 /* ------------------------------ Points d'entrée ------------------------------ */
 
 // Change ce numéro à chaque modification : il permet de vérifier que la NOUVELLE version est bien en ligne.
-const VERSION = "2026-12-15-dynamic-order-notifications-v1";
+const VERSION = "2026-12-15-dynamic-prices-email-whatsapp-v2";
 const ORDER_SHEET_STYLE = "mirotech-orders-style-v1";
 
 function doGet() {
@@ -98,24 +99,24 @@ function doPost(e) {
 /* --------------------------------- Commandes --------------------------------- */
 
 function createOrder_(body) {
-  // Champ piège : un humain ne le remplit jamais. On répond « ok » sans rien écrire.
   if (body.website) return { ok: true, orderId: "MT-OK" };
 
-  // Mêmes règles que src/lib/validation.js : le serveur ne fait pas confiance au navigateur.
   const customer = body.customer || {};
   const name = clean_(customer.name, 60);
-  const address = clean_(customer.address, 150); // « Ville et adresse » : 150 max, aucune autre règle de caractères
+  const address = clean_(customer.address, 150);
   const phone = normalizePhone_(customer.phone);
-  if (!/^[\p{L}][\p{L}'’.-]*(?:\s+[\p{L}][\p{L}'’.-]*)*$/u.test(name)) {
-    return { ok: false, error: "Indiquez votre nom ou votre prénom." };
-  }
+  const meta = body.meta || {};
+  const fbp = String(meta.fbp || "").slice(0, 200);
+  const fbc = String(meta.fbc || "").slice(0, 200);
+  const userAgent = String(meta.userAgent || "").slice(0, 500);
+
+  if (!/^[\p{L}][\p{L}'’.-]*(?:\s+[\p{L}][\p{L}'’.-]*)*$/u.test(name)) return { ok: false, error: "Indiquez votre nom ou votre prénom." };
   if (!phone) return { ok: false, error: "Numéro de téléphone marocain invalide." };
   if (!address) return { ok: false, error: "Indiquez votre ville et votre adresse." };
-  const digits = phone;
 
   const items = Array.isArray(body.items) ? body.items.slice(0, 20) : [];
   const lines = [];
-  let total = 0;
+  let subtotal = 0;
   let totalQty = 0;
   let freeProduct = false;
   for (const it of items) {
@@ -132,130 +133,124 @@ function createOrder_(body) {
     }
     totalQty += qty;
     if (product.freeDelivery) freeProduct = true;
-    total += variant.price * qty;
-    lines.push(product.name + " — " + variant.label + " × " + qty);
+    const lineTotal = variant.price * qty;
+    subtotal += lineTotal;
+    lines.push(product.name + " — " + variant.label + " × " + qty + " — " + variant.price + " DH × " + qty + " = " + lineTotal + " DH");
   }
   if (!lines.length) return { ok: false, error: "Votre panier est vide." };
   if (totalQty > MAX_TOTAL_QTY) return { ok: false, error: "Quantité totale trop élevée. Contactez-nous directement." };
 
-  // Frais ajoutés au total et notés dans « Articles » (pas de nouvelle colonne : le statut doit rester en dernier).
+  // La livraison suit exactement les règles affichées par le site.
+  let total = subtotal;
   const zoneId = String(body.delivery || "");
-  if (freeProduct || total > FREE_DELIVERY_MIN) {
+  if (freeProduct || subtotal > FREE_DELIVERY_MIN) {
     lines.push("Livraison gratuite");
   } else if (Object.prototype.hasOwnProperty.call(DELIVERY_ZONES, zoneId)) {
     const zone = DELIVERY_ZONES[zoneId];
     total += zone.fee;
     lines.push("Livraison " + zone.label + " — " + zone.fee + " DH");
   } else {
-    lines.push("Livraison — à confirmer"); // ancienne page encore ouverte : on garde la commande
+    return { ok: false, error: "Choisissez votre ville de livraison." };
   }
 
   const requestId = typeof body.requestId === "string" ? body.requestId.slice(0, 64) : "";
   const cache = CacheService.getScriptCache();
-
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(15000)) {
-    return { ok: false, error: "Le serveur est occupé. Réessayez dans quelques secondes." };
-  }
-  let orderId = "";
-  const confirmToken = Utilities.getUuid() + Utilities.getUuid().replace(/-/g, "");
-  const cancelToken = Utilities.getUuid() + Utilities.getUuid().replace(/-/g, "");
+  if (!lock.tryLock(15000)) return { ok: false, error: "Le serveur est occupé. Réessayez dans quelques secondes." };
+
+  let order = null;
   try {
-    // Même requête renvoyée (timeout, double clic) : on renvoie le même n° sans écrire une 2e ligne.
     if (requestId) {
       const done = cache.get("idem:" + requestId);
       if (done) return { ok: true, orderId: done, total: total };
     }
-    const dupKey = "dup:" + digits;
-    if (cache.get(dupKey)) {
-      return { ok: false, error: "Votre commande vient d'être reçue. Patientez une minute avant d'en envoyer une autre." };
-    }
+    const dupKey = "dup:" + phone;
+    if (cache.get(dupKey)) return { ok: false, error: "Votre commande vient d'être reçue. Patientez une minute avant d'en envoyer une autre." };
     const recent = Number(cache.get("window") || "0");
-    if (recent >= MAX_ORDERS_PER_WINDOW) {
-      return { ok: false, error: "Beaucoup de commandes en ce moment. Réessayez dans quelques minutes ou écrivez-nous sur WhatsApp." };
-    }
+    if (recent >= MAX_ORDERS_PER_WINDOW) return { ok: false, error: "Beaucoup de commandes en ce moment. Réessayez dans quelques minutes ou écrivez-nous sur WhatsApp." };
 
     const sheet = getSheet_();
     const props = PropertiesService.getScriptProperties();
     const seq = Number(props.getProperty("ORDER_SEQ") || "0") + 1;
     props.setProperty("ORDER_SEQ", String(seq));
     const now = new Date();
-    orderId = "MT-" + Utilities.formatDate(now, TIMEZONE, "yyMMdd") + "-" + ("0000" + seq).slice(-4);
+    const orderId = "MT-" + Utilities.formatDate(now, TIMEZONE, "yyMMdd") + "-" + ("0000" + seq).slice(-4);
+    const confirmToken = Utilities.getUuid() + Utilities.getUuid().replace(/-/g, "");
+    const cancelToken = Utilities.getUuid() + Utilities.getUuid().replace(/-/g, "");
 
     sheet.insertRowBefore(2);
     const range = sheet.getRange(2, 1, 1, HEADERS.length);
-    range.setNumberFormats([COLUMN_FORMATS]); // d'abord le format texte, sinon Sheets « devine » (0612… → nombre)
+    range.setNumberFormats([COLUMN_FORMATS]);
     range.setValues([[
-      Utilities.formatDate(now, TIMEZONE, "yyyy-MM-dd HH:mm:ss"),
-      orderId,
-      safeCell_(name),
-      phone,
-      safeCell_(address),
-      lines.join("\n"),
-      total,
-      "Paiement à la livraison",
-      STATUS_NEW,
-      confirmToken,
-      cancelToken,
-      "En attente d'envoi",
-      "",
+      Utilities.formatDate(now, TIMEZONE, "yyyy-MM-dd HH:mm:ss"), orderId,
+      safeCell_(name), phone, safeCell_(address), lines.join("\n"), total,
+      "Paiement à la livraison", STATUS_NEW, fbp, fbc, userAgent, "",
+      confirmToken, cancelToken, "En attente d'envoi", ""
     ]]);
     range.setBackground(STATUS_COLORS.get(STATUS_NEW));
     range.setVerticalAlignment("middle").setWrap(true);
     SpreadsheetApp.flush();
 
-    cache.put("dup:" + digits, "1", 60);
+    cache.put("dup:" + phone, "1", 60);
     cache.put("window", String(recent + 1), WINDOW_SECONDS);
     if (requestId) cache.put("idem:" + requestId, orderId, 21600);
+    order = { orderId, name, phone, address, lines, total, row: 2, confirmToken, cancelToken };
   } finally {
     lock.releaseLock();
   }
-  // L'e-mail part après la libération du verrou : il ne bloque plus les autres commandes.
-  const order = { orderId: orderId, name: name, phone: phone, address: address, lines: lines, total: total, confirmToken: confirmToken, cancelToken: cancelToken };
-  notify_(orderId, name, phone, address, lines, total);
-  sendWhatsAppConfirmation_(order);
-  return { ok: true, orderId: orderId, total: total };
+
+  // Les appels externes se font après libération du verrou Sheets.
+  if (order) {
+    notify_(order.orderId, order.name, order.phone, order.address, order.lines, order.total);
+    sendWhatsAppConfirmation_(order);
+    return { ok: true, orderId: order.orderId, total: order.total };
+  }
+  return { ok: false, error: "La commande n'a pas pu être enregistrée." };
 }
 
-// E-mail admin : le montant provient du total recalculé côté serveur à partir du catalogue.
+// Notification par e-mail apres enregistrement de la commande.
 function notify_(orderId, name, phone, address, lines, total) {
   try {
     const to = PropertiesService.getScriptProperties().getProperty("NOTIFY_EMAIL");
-    if (!to) return;
+    if (!to) {
+      console.warn("NOTIFY_EMAIL absent : notification e-mail non envoyée.");
+      return;
+    }
+
     MailApp.sendEmail(
       to,
       "Nouvelle commande " + orderId + " — " + total + " DH",
-      name + " — " + phone + " — " + address + "\n\n" + lines.join("\n") + "\n\nTotal à encaisser : " + total + " DH (paiement à la livraison)"
+      name + " — " + phone + " — " + address + "\n\n" + lines.join("\n") + "\n\nTotal : " + total + " DH (paiement à la livraison)"
     );
   } catch (err) {
-    console.error("Notification e-mail MIROTECH : " + (err && err.message ? err.message : String(err)));
+    console.error("MIROTECH MailApp: " + (err && err.message ? err.message : String(err)));
   }
 }
+
+/* ---------------------------- WhatsApp / Kapso ---------------------------- */
+
+// Les clés et identifiants Kapso restent dans les Propriétés du script, jamais dans GitHub.
+const KAPSO_TEMPLATE_NAME = "mirotech_confirmation_commande";
+const KAPSO_TEMPLATE_LANGUAGE = "fr";
 
 function sendWhatsAppConfirmation_(order) {
   const props = PropertiesService.getScriptProperties();
   const apiKey = props.getProperty("KAPSO_API_KEY");
   const phoneNumberId = props.getProperty("KAPSO_PHONE_NUMBER_ID");
-  const templateName = props.getProperty("KAPSO_TEMPLATE_NAME") || "mirotech_confirmation_commande";
-  const language = props.getProperty("KAPSO_TEMPLATE_LANGUAGE") || "fr";
+  const templateName = props.getProperty("KAPSO_TEMPLATE_NAME") || KAPSO_TEMPLATE_NAME;
+  const templateLanguage = props.getProperty("KAPSO_TEMPLATE_LANGUAGE") || KAPSO_TEMPLATE_LANGUAGE;
   if (!apiKey || !phoneNumberId) {
-    updateWhatsAppLog_(order.orderId, "Non configuré : KAPSO_API_KEY / KAPSO_PHONE_NUMBER_ID manquant", "");
+    updateWhatsAppLog_(order.orderId, "Échec : KAPSO_API_KEY / KAPSO_PHONE_NUMBER_ID manquant", "");
     return false;
   }
-
-  const localPhone = normalizePhone_(order.phone);
-  if (!localPhone) {
-    updateWhatsAppLog_(order.orderId, "Échec : numéro invalide", "");
-    return false;
-  }
-  const to = "212" + localPhone.substring(1);
+  const to = "212" + order.phone.substring(1);
   const payload = {
     messaging_product: "whatsapp",
     to: to,
     type: "template",
     template: {
       name: templateName,
-      language: { code: language },
+      language: { code: templateLanguage },
       components: [
         { type: "body", parameters: [
           { type: "text", parameter_name: "customer_name", text: String(order.name) },
@@ -267,29 +262,25 @@ function sendWhatsAppConfirmation_(order) {
       ]
     }
   };
-
   try {
     const response = UrlFetchApp.fetch("https://api.kapso.ai/meta/whatsapp/v24.0/" + encodeURIComponent(phoneNumberId) + "/messages", {
-      method: "post",
-      contentType: "application/json",
-      headers: { "X-API-Key": apiKey },
-      payload: JSON.stringify(payload),
-      muteHttpExceptions: true
+      method: "post", contentType: "application/json",
+      headers: { "X-API-Key": apiKey }, payload: JSON.stringify(payload), muteHttpExceptions: true
     });
-    const statusCode = response.getResponseCode();
-    const responseText = response.getContentText();
+    const code = response.getResponseCode();
+    const text = response.getContentText();
     let result = {};
-    try { result = JSON.parse(responseText); } catch (_) {}
-    const messageId = result && result.messages && result.messages[0] ? String(result.messages[0].id || "") : "";
-    if (statusCode >= 200 && statusCode < 300) {
-      updateWhatsAppLog_(order.orderId, "Message envoyé à Kapso", messageId);
+    try { result = JSON.parse(text); } catch (_) {}
+    const wamid = result && result.messages && result.messages[0] ? String(result.messages[0].id || "") : "";
+    if (code >= 200 && code < 300) {
+      updateWhatsAppLog_(order.orderId, "Message envoyé à Kapso", wamid);
       return true;
     }
-    updateWhatsAppLog_(order.orderId, "Échec HTTP " + statusCode + " : " + responseText.slice(0, 250), "");
-    console.error("Kapso WhatsApp HTTP " + statusCode + " : " + responseText.slice(0, 500));
+    updateWhatsAppLog_(order.orderId, "Échec HTTP " + code + " : " + text.slice(0, 300), "");
+    console.error("Kapso WhatsApp template HTTP " + code + " : " + text);
     return false;
   } catch (err) {
-    updateWhatsAppLog_(order.orderId, "Erreur : " + String(err && err.message || err).slice(0, 200), "");
+    updateWhatsAppLog_(order.orderId, "Erreur : " + String(err && err.message || err).slice(0, 250), "");
     console.error("Kapso WhatsApp : " + (err && err.message ? err.message : String(err)));
     return false;
   }
@@ -305,19 +296,19 @@ function updateWhatsAppLog_(orderId, status, messageId) {
     ids.forEach((r, i) => { if (String(r[0]) === String(orderId)) matches.push(i + 2); });
     if (matches.length !== 1) return;
     const row = matches[0];
-    sheet.getRange(row, 12).setValue(status);
-    if (messageId) sheet.getRange(row, 13).setValue(messageId);
+    sheet.getRange(row, 16).setValue(status);
+    if (messageId) sheet.getRange(row, 17).setValue(messageId);
   } catch (err) {
-    console.error("Journal WhatsApp : " + (err && err.message ? err.message : String(err)));
+    console.error("Journal WhatsApp : " + err.message);
   }
 }
 
 function handleWhatsAppReply_(body) {
   const props = PropertiesService.getScriptProperties();
   const expected = props.getProperty("KAPSO_WEBHOOK_SECRET") || "";
-  if (!expected || !safeEqual_(String(body.secret || ""), expected)) {
-    return { ok: false, error: "Non autorisé." };
-  }
+  const supplied = String(body.secret || "");
+  if (!expected || !safeEqual_(supplied, expected)) return { ok: false, error: "Non autorisé." };
+
   const phone = normalizePhone_(body.phone);
   const token = String(body.payload || "").trim();
   if (!phone || !token || token.length > 200) return { ok: false, error: "Réponse invalide." };
@@ -333,21 +324,22 @@ function handleWhatsAppReply_(body) {
     for (let i = 0; i < values.length; i++) {
       const r = values[i];
       const row = i + 2;
-      const isConfirm = safeEqual_(String(r[9] || ""), token);
-      const isCancel = safeEqual_(String(r[10] || ""), token);
-      if ((isConfirm || isCancel) && normalizePhone_(r[3]) === phone) {
+      const storedPhone = normalizePhone_(r[3]);
+      const isConfirm = safeEqual_(String(r[13] || ""), token);
+      const isCancel = safeEqual_(String(r[14] || ""), token);
+      if ((isConfirm || isCancel) && storedPhone && safeEqual_(storedPhone, phone)) {
         const currentStatus = String(r[8] || "");
         if (currentStatus !== STATUS_NEW && currentStatus !== "En attente") {
-          result = { duplicate: true, status: currentStatus, orderId: String(r[1]), phone: phone };
+          result = { ok: true, duplicate: true, status: currentStatus, orderId: String(r[1]) };
           break;
         }
         const nextStatus = isConfirm ? "Confirmée" : "Annulée";
         sheet.getRange(row, 9).setValue(nextStatus);
         sheet.getRange(row, 1, 1, HEADERS.length).setBackground(STATUS_COLORS.get(nextStatus));
-        sheet.getRange(row, 10, 1, 2).clearContent();
-        sheet.getRange(row, 12).setValue("Réponse client : " + nextStatus);
+        sheet.getRange(row, 14, 1, 2).clearContent(); // invalider les deux boutons après la première réponse
+        sheet.getRange(row, 16).setValue("Réponse client : " + nextStatus);
         SpreadsheetApp.flush();
-        result = { duplicate: false, status: nextStatus, orderId: String(r[1]), phone: phone };
+        result = { ok: true, status: nextStatus, orderId: String(r[1]), phone: phone };
         break;
       }
     }
@@ -356,10 +348,10 @@ function handleWhatsAppReply_(body) {
   }
   if (!result) return { ok: false, error: "Réponse expirée ou commande introuvable." };
   if (!result.duplicate) {
-    const message = result.status === "Confirmée"
-      ? "Merci ! Votre commande " + result.orderId + " est confirmée. MIROTECH vous contactera pour la livraison."
-      : "Votre commande " + result.orderId + " a été annulée comme demandé. Merci de nous avoir informés.";
-    sendWhatsAppText_(result.phone, message);
+    const msg = result.status === "Confirmée"
+      ? "Merci ! Votre commande " + result.orderId + " est confirmée. Notre équipe MIROTECH vous contactera pour la livraison."
+      : "Votre commande " + result.orderId + " a été annulée comme demandé. Merci d'avoir informé MIROTECH.";
+    sendWhatsAppText_(result.phone, msg);
   }
   return { ok: true, status: result.status, duplicate: !!result.duplicate };
 }
@@ -369,25 +361,15 @@ function sendWhatsAppText_(localPhone, message) {
   const apiKey = props.getProperty("KAPSO_API_KEY");
   const phoneNumberId = props.getProperty("KAPSO_PHONE_NUMBER_ID");
   if (!apiKey || !phoneNumberId) return false;
-  const phone = normalizePhone_(localPhone);
-  if (!phone) return false;
-  const payload = {
-    messaging_product: "whatsapp",
-    to: "212" + phone.substring(1),
-    type: "text",
-    text: { body: message }
-  };
+  const payload = { messaging_product: "whatsapp", to: "212" + localPhone.substring(1), type: "text", text: { body: message } };
   try {
     const response = UrlFetchApp.fetch("https://api.kapso.ai/meta/whatsapp/v24.0/" + encodeURIComponent(phoneNumberId) + "/messages", {
-      method: "post",
-      contentType: "application/json",
-      headers: { "X-API-Key": apiKey },
-      payload: JSON.stringify(payload),
-      muteHttpExceptions: true
+      method: "post", contentType: "application/json", headers: { "X-API-Key": apiKey },
+      payload: JSON.stringify(payload), muteHttpExceptions: true
     });
     return response.getResponseCode() >= 200 && response.getResponseCode() < 300;
   } catch (err) {
-    console.error("Réponse WhatsApp : " + (err && err.message ? err.message : String(err)));
+    console.error("Réponse WhatsApp : " + err.message);
     return false;
   }
 }
@@ -474,50 +456,136 @@ function trackOrder_(body) {
     const matches = rows.filter(([id, , storedPhone]) => id === orderId &&
       safeEqual_(normalizePhone_(storedPhone) || "", phone));
     if (matches.length === 1) {
-      const status = matches[0][7];
+      const status = matches[0][7]; // La plage commence en B : index 7 = colonne I.
       return { ok: true, status: STATUS_COLORS.has(status) ? status : "En cours de traitement" };
     }
   }
   return { ok: false, error: "Aucune commande trouvée avec ces informations." };
 }
 
+
 function updateOrderStatus_(body) {
   const cache = CacheService.getScriptCache();
   const token = typeof body.token === "string" ? body.token : "";
+
   if (!token || !cache.get("tok:" + token)) {
     return { ok: false, error: "Session expirée. Reconnectez-vous." };
   }
-  if (!STATUS_COLORS.has(body.status) || typeof body.orderId !== "string" || !body.orderId.trim()) {
+
+  if (!STATUS_COLORS.has(body.status) ||
+      typeof body.orderId !== "string" ||
+      !body.orderId.trim()) {
     return { ok: false, error: "Commande ou statut invalide." };
   }
 
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(5000)) return { ok: false, error: "Google Sheets est occupé. Réessayez." };
+  if (!lock.tryLock(5000)) {
+    return { ok: false, error: "Google Sheets est occupé. Réessayez." };
+  }
+
+  let row;
+  let previousStatus;
+  let purchaseData = null;
+
   try {
     const sheet = getSheet_();
     const lastRow = sheet.getLastRow();
-    let row = body.row;
+
+    row = body.row;
+
     if (!Number.isInteger(row) || row < 2 || row > lastRow ||
         String(sheet.getRange(row, 2).getValue()) !== body.orderId) {
-      const ids = lastRow > 1 ? sheet.getRange(2, 2, lastRow - 1, 1).getValues() : [];
+
+      const ids = lastRow > 1
+        ? sheet.getRange(2, 2, lastRow - 1, 1).getValues()
+        : [];
+
       const matches = [];
+
       ids.forEach(([id], index) => {
         if (String(id) === body.orderId) matches.push(index + 2);
       });
+
       if (matches.length !== 1) {
-        return { ok: false, error: "Commande introuvable ou en double. Actualisez la liste et réessayez." };
+        return {
+          ok: false,
+          error: "Commande introuvable ou en double. Actualisez la liste et réessayez."
+        };
       }
+
       [row] = matches;
     }
-    sheet.getRange(row, HEADERS.length)
-      .setValue(body.status);
-    sheet.getRange(row, 1, 1, HEADERS.length).setBackground(STATUS_COLORS.get(body.status));
+
+    // Récupérer les données avant de modifier le statut.
+    const order = sheet.getRange(row, 1, 1, HEADERS.length).getValues()[0];
+
+    previousStatus = String(order[8] || "");
+
+    // Enregistrer le nouveau statut.
+    sheet.getRange(row, 9).setValue(body.status); // Colonne I : Statut.
+
+    sheet.getRange(row, 1, 1, HEADERS.length)
+      .setBackground(STATUS_COLORS.get(body.status));
+
     SpreadsheetApp.flush();
-    return { ok: true, status: body.status, row };
+
+    // Préparer Purchase uniquement lors du premier passage à Livrée.
+   if (body.status === "Livrée") {
+  purchaseData = {
+    orderId: String(order[1]),
+    name: String(order[2]),
+    phone: String(order[3]),
+    total: Number(order[6]) || 0,
+    fbp: String(order[9] || ""),
+    fbc: String(order[10] || ""),
+    userAgent: String(order[11] || "")
+  };
+}
+
   } finally {
     lock.releaseLock();
   }
+
+  // Envoyer à Meta après avoir libéré le verrou Google Sheets.
+let metaSent = false;
+
+if (purchaseData) {
+  console.log("Déclenchement Purchase pour : " + purchaseData.orderId);
+
+  try {
+    metaSent = sendMetaDeliveredPurchase_(purchaseData);
+
+    console.log("Résultat Purchase : " + metaSent);
+
+    const sheet = getSheet_();
+
+    sheet.getRange(row, 13).setValue(
+      metaSent
+        ? "Purchase envoyé / confirmé ✅"
+        : "Échec Meta ❌"
+    );
+
+  } catch (err) {
+    console.error("Erreur Meta : " + err.message);
+
+    const sheet = getSheet_();
+    sheet.getRange(row, 13).setValue("Erreur Meta ❌");
+
+    metaSent = false;
+  }
+
+} else {
+  console.log("Aucun Purchase : statut = " + body.status);
 }
+
+  return {
+    ok: true,
+    status: body.status,
+    row: row,
+    metaPurchaseSent: metaSent
+  };
+}
+
 
 // Compte les échecs (sous verrou, dans les propriétés du script : fiable même sous requêtes parallèles).
 function registerFailedLogin_() {
@@ -616,7 +684,7 @@ function formatOrdersSheet_(sheet) {
     .setWrap(true);
   sheet.setRowHeight(1, 42);
   sheet.setFrozenRows(Math.max(1, sheet.getFrozenRows()));
-  const widths = [155, 140, 175, 130, 255, 280, 100, 170, 120, 220, 220, 220, 230];
+  const widths = [155, 140, 175, 130, 255, 280, 100, 170, 120, 150, 150, 190, 190, 220, 220, 210, 230];
   widths.forEach((width, index) => sheet.setColumnWidth(index + 1, width));
 }
 
@@ -624,17 +692,21 @@ function getSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sheet = ss.getSheetByName(SHEET_NAME);
   if (!sheet) sheet = ss.insertSheet(SHEET_NAME);
+
   if (sheet.getLastRow() === 0) {
     sheet.getRange(1, 1, 1, HEADERS.length).setNumberFormats([COLUMN_FORMATS.map(function () { return "@"; })]);
     sheet.appendRow(HEADERS);
     formatOrdersSheet_(sheet);
-  } else if (sheet.getLastColumn() < HEADERS.length) {
-    const firstMissing = sheet.getLastColumn() + 1;
-    const missing = HEADERS.slice(firstMissing - 1);
-    sheet.getRange(1, firstMissing, 1, missing.length).setValues([missing]);
-    sheet.getRange(1, firstMissing, sheet.getMaxRows(), missing.length).setNumberFormat("@");
-    formatOrdersSheet_(sheet);
+  } else {
+    const lastColumn = sheet.getLastColumn();
+
+    if (lastColumn < HEADERS.length) {
+      const newHeaders = HEADERS.slice(lastColumn);
+      sheet.getRange(1, lastColumn + 1, 1, newHeaders.length).setValues([newHeaders]);
+      sheet.getRange(1, lastColumn + 1, sheet.getMaxRows(), newHeaders.length).setNumberFormat("@");
+    }
   }
+
   return sheet;
 }
 
@@ -644,7 +716,7 @@ function normalizePhone_(value) {
     .replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x660); })
     .replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x6f0); })
     .replace(/[\s.-]/g, "");
-  const m = digits.match(/^(?:\+212|00212|0)([5-7]\d{8})$/);
+  const m = digits.match(/^(?:\\+212|00212|212|0)([5-7]\\d{8})$/);
   return m ? "0" + m[1] : null;
 }
 
@@ -669,4 +741,605 @@ function safeEqual_(a, b) {
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/****************************************************
+ * MIROTECH - META ADS CUSTOMERS
+ * Synchronisation automatique des clients livrés
+ *
+ * Onglet source : Commandes
+ * Onglet destination : Clients Meta Ads
+ *
+ * Colonnes source :
+ * C = Nom et prénom
+ * D = Téléphone
+ * I = Statut
+ ****************************************************/
+
+const META_CONFIG = {
+  SOURCE_SHEET: "Commandes",
+  TARGET_SHEET: "Clients Meta Ads",
+  DELIVERED_STATUS: "livre",
+  COUNTRY: "MA",
+  HEADERS: ["Name", "Phone", "Country"],
+  CHECK_INTERVAL_MINUTES: 5
+};
+
+
+/**
+ * Fonction principale :
+ * Cherche les commandes livrées et ajoute les clients.
+ */
+function miroSyncDeliveredClients() {
+
+  const lock = LockService.getScriptLock();
+
+  // Évite deux synchronisations simultanées
+  if (!lock.tryLock(10000)) return;
+
+  try {
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    const source = ss.getSheetByName(
+      META_CONFIG.SOURCE_SHEET
+    );
+
+    if (!source) {
+      throw new Error(
+        'Onglet "Commandes" introuvable.'
+      );
+    }
+
+    const target = getOrCreateMetaSheet_(ss);
+
+    const lastRow = source.getLastRow();
+
+    if (lastRow < 2) return;
+
+    // Lire les colonnes A à I
+    const orders = source
+  .getRange(2, 1, lastRow - 1, 9)
+  .getDisplayValues();
+
+    // Charger les numéros déjà présents
+    const existingPhones = new Set();
+
+    const targetLastRow = target.getLastRow();
+
+    if (targetLastRow >= 2) {
+
+      const savedPhones = target
+        .getRange(2, 2, targetLastRow - 1, 1)
+        .getDisplayValues();
+
+      savedPhones.forEach(row => {
+
+        const phone = miroNormalizePhone_(row[0]);
+
+        if (phone) {
+          existingPhones.add(phone);
+        }
+
+      });
+    }
+
+    const newClients = [];
+
+    orders.forEach(order => {
+
+      // Colonnes C, D et I
+      const name = String(order[2] || "").trim();
+
+      const phone = miroNormalizePhone_(order[3]);
+
+      const status = normalizeMetaStatus_(order[8]);
+
+      // Ignorer les commandes non livrées
+      if (status !== META_CONFIG.DELIVERED_STATUS) {
+        return;
+      }
+
+      // Ignorer les informations incomplètes
+      if (!name || !phone) {
+        return;
+      }
+
+      // Éviter les doublons
+      if (existingPhones.has(phone)) {
+        return;
+      }
+
+      newClients.push([
+        name,
+        phone,
+        META_CONFIG.COUNTRY
+      ]);
+
+      existingPhones.add(phone);
+
+    });
+
+    // Ajouter les nouveaux clients
+    if (newClients.length > 0) {
+
+      const startRow = target.getLastRow() + 1;
+
+      target
+        .getRange(startRow, 1, newClients.length, 3)
+        .setValues(newClients);
+
+      // Forcer la colonne téléphone au format texte
+      target
+        .getRange(startRow, 2, newClients.length, 1)
+        .setNumberFormat("@");
+
+    }
+
+  } finally {
+
+    lock.releaseLock();
+
+  }
+
+}
+
+
+/**
+ * Crée le tableau Meta Ads s'il n'existe pas.
+ */
+function getOrCreateMetaSheet_(ss) {
+
+  let sheet = ss.getSheetByName(
+    META_CONFIG.TARGET_SHEET
+  );
+
+  if (!sheet) {
+
+    sheet = ss.insertSheet(
+      META_CONFIG.TARGET_SHEET
+    );
+
+  }
+
+  if (sheet.getLastRow() === 0) {
+
+    sheet
+      .getRange(1, 1, 1, 3)
+      .setValues([META_CONFIG.HEADERS]);
+
+    sheet.setFrozenRows(1);
+
+    sheet
+      .getRange(1, 1, 1, 3)
+      .setFontWeight("bold");
+
+  }
+
+  // Format texte pour préserver les numéros
+  sheet.getRange("B:B").setNumberFormat("@");
+
+  return sheet;
+
+}
+
+
+/**
+ * Normalise les numéros marocains.
+ *
+ * Accepte :
+ * 05XXXXXXXX
+ * 06XXXXXXXX
+ * 07XXXXXXXX
+ * 08XXXXXXXX
+ * +212XXXXXXXXX
+ * 00212XXXXXXXXX
+ * 212XXXXXXXXX
+ *
+ * Résultat : 212XXXXXXXXX
+ */
+function miroNormalizePhone_(value) {
+
+  let phone = String(value || "")
+    .trim()
+    .replace(/\D/g, "");
+
+  if (!phone) return "";
+
+  // Format 00212
+  if (phone.startsWith("00212")) {
+
+    phone = phone.substring(2);
+
+  }
+
+  // Format national 05, 06, 07, 08
+  if (/^0[5678]\d{8}$/.test(phone)) {
+
+    phone = "212" + phone.substring(1);
+
+  }
+
+  // Vérification finale
+  if (/^212[5678]\d{8}$/.test(phone)) {
+
+    return phone;
+
+  }
+
+  return "";
+
+}
+
+
+/**
+ * Normalise le statut de commande.
+ */
+function normalizeMetaStatus_(value) {
+  const status = String(value || "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+  // Accepter Livré et Livrée
+  if (status === "livre" || status === "livree") {
+    return "livre";
+  }
+
+  return status;
+}
+
+
+
+/**
+ * Installe le déclencheur automatique.
+ *
+ * À exécuter une seule fois.
+ */
+function miroSetupMetaAdsTrigger() {
+
+  const functionName = "miroSyncDeliveredClients";
+
+  // Supprimer les anciens déclencheurs identiques
+  ScriptApp.getProjectTriggers().forEach(trigger => {
+
+    if (
+      trigger.getHandlerFunction() === functionName
+    ) {
+
+      ScriptApp.deleteTrigger(trigger);
+
+    }
+
+  });
+
+  // Vérification toutes les 5 minutes
+  ScriptApp.newTrigger(functionName)
+
+    .timeBased()
+
+    .everyMinutes(
+      META_CONFIG.CHECK_INTERVAL_MINUTES
+    )
+
+    .create();
+
+  // Première synchronisation immédiate
+  miroSyncDeliveredClients();
+
+}
+
+
+/** * Fonction de test des numéros.
+ * Ne modifie pas les commandes.
+ */
+function miroTestPhoneNormalization() {
+
+  const examples = [
+    "0612345678",
+    "0712345678",
+    "0512345678",
+    "0812345678",
+    "+212612345678",
+    "00212612345678",
+    "212712345678"
+  ];
+
+  examples.forEach(number => {
+
+    Logger.log(
+      number + " => " +
+      miroNormalizePhone_(number)
+    );
+
+  });
+
+}
+
+function miroDebugMetaAds() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  console.log("Fichier :", ss ? ss.getName() : "Aucun fichier");
+
+  const source = ss.getSheetByName("Commandes");
+
+  console.log("Onglet Commandes trouvé :", !!source);
+
+  if (!source) return;
+
+  const row = source.getRange(2, 3, 1, 7).getDisplayValues()[0];
+
+  const name = row[0];   // Colonne C
+  const phone = row[1];  // Colonne D
+  const status = row[6]; // Colonne I
+
+  console.log("Nom :", name);
+  console.log("Téléphone original :", phone);
+  console.log("Téléphone normalisé :", miroNormalizePhone_(phone));
+  console.log("Statut original :", status);
+  console.log("Statut normalisé :", normalizeMetaStatus_(status));
+  console.log("Statut attendu :", META_CONFIG.DELIVERED_STATUS);
+
+  const target = ss.getSheetByName("Clients Meta Ads");
+
+  console.log("Onglet Meta Ads trouvé :", !!target);
+  console.log("Dernière ligne Meta Ads :", target ? target.getLastRow() : "N/A");
+}
+
+/* ----------------------- META CONVERSIONS API ----------------------- */
+
+function sendMetaDeliveredPurchase_(order) {
+  const lock = LockService.getScriptLock();
+
+  // Empêcher deux envois simultanés.
+  if (!lock.tryLock(30000)) {
+    console.error("Meta CAPI : verrou occupé. Réessayez.");
+    return false;
+  }
+
+  try {
+    const props = PropertiesService.getScriptProperties();
+
+    const pixelId = props.getProperty("META_PIXEL_ID");
+    const accessToken = props.getProperty("META_ACCESS_TOKEN");
+
+    if (!pixelId || !accessToken) {
+      console.error("Meta CAPI : Pixel ID ou token manquant.");
+      return false;
+    }
+
+    const sentKey = "META_PURCHASE_SENT_" + order.orderId;
+
+    // Ne jamais envoyer deux fois une commande déjà confirmée.
+    if (props.getProperty(sentKey)) {
+      console.log("Purchase déjà envoyé : " + order.orderId);
+      return true;
+    }
+
+    const localPhone = normalizePhone_(order.phone);
+
+    if (!localPhone || !(order.total > 0)) {
+      console.error("Meta CAPI : téléphone ou montant invalide.");
+      return false;
+    }
+
+    const internationalPhone = "212" + localPhone.substring(1);
+    const phoneHash = metaSha256_(internationalPhone);
+    const externalIdHash = metaSha256_("mirotech_" + internationalPhone);
+
+    const normalizedName = String(order.name || "")
+      .trim()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+
+    const firstName = normalizedName.split(/\s+/)[0];
+    const firstNameHash = firstName
+      ? metaSha256_(firstName)
+      : null;
+
+    const userData = {
+  ph: [phoneHash],
+  external_id: [externalIdHash]
+};
+
+    if (firstNameHash) {
+      userData.fn = [firstNameHash];
+    }
+
+    // Identifiants Meta du navigateur.
+    if (order.fbp) {
+      userData.fbp = String(order.fbp);
+    }
+
+    if (order.fbc) {
+      userData.fbc = String(order.fbc);
+    }
+
+    // Informations du navigateur.
+    if (order.userAgent) {
+      userData.client_user_agent = String(order.userAgent);
+    }
+
+    const event = {
+      event_name: "Purchase",
+      event_time: Math.floor(Date.now() / 1000),
+      event_id: order.orderId,
+      action_source: "system_generated",
+      user_data: userData,
+      custom_data: {
+        value: order.total,
+        currency: "MAD",
+        order_id: order.orderId
+      }
+    };
+
+    const url =
+      "https://graph.facebook.com/v25.0/" +
+      encodeURIComponent(pixelId) +
+      "/events";
+
+    const response = UrlFetchApp.fetch(url, {
+      method: "post",
+      contentType: "application/json",
+      payload: JSON.stringify({
+        data: [event],
+        access_token: accessToken
+      }),
+      muteHttpExceptions: true
+    });
+
+    const responseCode = response.getResponseCode();
+    const responseText = response.getContentText();
+
+    console.log("Meta CAPI HTTP : " + responseCode);
+    console.log("Meta CAPI réponse : " + responseText);
+
+    if (responseCode < 200 || responseCode >= 300) {
+      console.error("Échec Purchase : " + order.orderId);
+      return false;
+    }
+
+    const result = JSON.parse(responseText);
+
+    if (Number(result.events_received) !== 1) {
+      console.error("Meta n'a pas confirmé le Purchase.");
+      return false;
+    }
+
+    // Marquer comme envoyé uniquement après confirmation de Meta.
+    props.setProperty(sentKey, new Date().toISOString());
+
+    console.log("Purchase envoyé : " + order.orderId);
+    return true;
+
+  } catch (error) {
+    console.error("Erreur Meta CAPI : " + error.message);
+    return false;
+
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
+
+function metaSha256_(value) {
+  const digest = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    value,
+    Utilities.Charset.UTF_8
+  );
+
+  return digest.map(function(byte) {
+    return ("0" + ((byte + 256) % 256).toString(16)).slice(-2);
+  }).join("");
+}
+
+
+function authorizeMetaExternalRequest() {
+  const response = UrlFetchApp.fetch(
+    "https://www.google.com",
+    { muteHttpExceptions: true }
+  );
+
+  Logger.log("HTTP status: " + response.getResponseCode());
+}
+
+function testMetaCapiConnection() {
+  const props = PropertiesService.getScriptProperties();
+  const pixelId = props.getProperty("META_PIXEL_ID");
+  const token = props.getProperty("META_ACCESS_TOKEN");
+
+  if (!pixelId || !token) {
+    throw new Error("META_PIXEL_ID ou META_ACCESS_TOKEN manquant.");
+  }
+
+  const url = "https://graph.facebook.com/v25.0/" +
+    pixelId + "/events?access_token=" + encodeURIComponent(token);
+
+  const payload = {
+    data: [{
+      event_name: "TestEvent",
+      event_time: Math.floor(Date.now() / 1000),
+      action_source: "website",
+      event_source_url: "https://mirotech.ma",
+      user_data: {
+        external_id: [metaSha256_("mirotech-capi-test")]
+      }
+    }],
+    test_event_code: "TEST29639"
+  };
+
+  const response = UrlFetchApp.fetch(url, {
+    method: "post",
+    contentType: "application/json",
+    payload: JSON.stringify(payload),
+    muteHttpExceptions: true
+  });
+
+  Logger.log("HTTP status: " + response.getResponseCode());
+  Logger.log("Meta response: " + response.getContentText());
+}
+
+
+function testMetaPurchase() {
+  const props = PropertiesService.getScriptProperties();
+
+  const pixelId = props.getProperty("META_PIXEL_ID");
+  const accessToken = props.getProperty("META_ACCESS_TOKEN");
+
+  if (!pixelId || !accessToken) {
+    throw new Error("Pixel ID ou token Meta manquant.");
+  }
+
+  const event = {
+    event_name: "Purchase",
+    event_time: Math.floor(Date.now() / 1000),
+    event_id: "MIROTECH_TEST_PURCHASE_001",
+    action_source: "website",
+    event_source_url: "https://mirotech.ma",
+    user_data: {
+      external_id: [metaSha256_("mirotech_test_user_001")]
+    },
+    custom_data: {
+      value: 199,
+      currency: "MAD",
+      order_id: "MIROTECH_TEST_PURCHASE_001"
+    }
+  };
+
+  const url =
+    "https://graph.facebook.com/v25.0/" +
+    encodeURIComponent(pixelId) +
+    "/events";
+
+  const payload = {
+    data: [event],
+    test_event_code: "TEST51286",
+    access_token: accessToken
+  };
+
+  const response = UrlFetchApp.fetch(url, {
+    method: "post",
+    contentType: "application/json",
+    payload: JSON.stringify(payload),
+    muteHttpExceptions: true 
+  });
+
+  Logger.log("HTTP status: " + response.getResponseCode());
+  Logger.log("Meta response: " + response.getContentText());
+}
+
+function testerNotificationMirotech() {
+  console.log("Quota MailApp restant : " + MailApp.getRemainingDailyQuota());
+  const to = PropertiesService.getScriptProperties().getProperty("NOTIFY_EMAIL");
+  if (!to) throw new Error("Configurez NOTIFY_EMAIL dans les Propriétés du script.");
+  MailApp.sendEmail(
+    to,
+    "MIROTECH - Test notification",
+    "Ce message confirme que Google Apps Script peut envoyer les notifications MIROTECH."
+  );
+  console.log("MailApp a accepte le message de test.");
 }
