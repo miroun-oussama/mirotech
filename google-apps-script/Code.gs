@@ -716,7 +716,7 @@ function normalizePhone_(value) {
     .replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x660); })
     .replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x6f0); })
     .replace(/[\s.-]/g, "");
-  const m = digits.match(/^(?:\\+212|00212|212|0)([5-7]\\d{8})$/);
+  const m = digits.match(/^(?:\+212|00212|212|0)([5-7]\d{8})$/);
   return m ? "0" + m[1] : null;
 }
 
