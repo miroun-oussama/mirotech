@@ -9,7 +9,7 @@ Le site transmet les commandes à Google Apps Script, qui les enregistre dans Go
 3. Remplacez le contenu du projet par le fichier `Code.gs` de ce dépôt, puis enregistrez.
 4. Dans **Paramètres du projet → Propriétés du script**, ajoutez les propriétés listées ci-dessous.
 5. Autorisez le script à accéder à Google Sheets, envoyer des e-mails et effectuer des requêtes externes quand Google le demande.
-6. Allez dans **Déployer → Gérer les déploiements → Modifier → Nouvelle version**, puis déployez l'application Web. Gardez l'URL `/exec) actuellement utilisée par le site si le déploiement est mis à jour.
+6. Allez dans **Déployer → Gérer les déploiements → Modifier → Nouvelle version**, puis déployez l'application Web. Gardez l'URL `/exec` actuellement utilisée par le site si le déploiement est mis à jour.
 
 Pour une première installation : **Déployer → Nouveau déploiement → Application Web**, *Exécuter en tant que* : **Moi**, *Qui a accès* : **Tout le monde**. La lecture administrative des commandes reste protégée par `ADMIN_PASSWORD`.
 
@@ -38,7 +38,7 @@ Configurez les propriétés dans Apps Script, jamais dans GitHub ni dans le code
 - Il recalcule le sous-total, les frais de livraison et le total à payer depuis son catalogue.
 - Il enregistre la commande et son total en DH dans Google Sheets.
 - Il envoie un e-mail à `NOTIFY_EMAIL` avec les articles, le détail des prix et le total à encaisser.
-- Il envoie le modèle WhatsApp à l'acheteur avec les variables `customer_name`, `order_id` et `order_total), puis les boutons rapides Confirmer / Annuler.
+- Il envoie le modèle WhatsApp à l'acheteur avec les variables `customer_name`, `order_id` et `order_total`, puis les boutons rapides Confirmer / Annuler.
 
 Le modèle WhatsApp approuvé dans WhatsApp Manager doit correspondre au contrat utilisé par le script :
 - Corps : variables nom du client, numéro de commande et total.
@@ -59,7 +59,7 @@ Le script vérifie le numéro et le jeton uniques de la commande, puis met le st
 
 ## 4. Synchronisation des prix et de la livraison
 
-Le site affiche les prix dans `src/data/products.js). Le backend conserve une copie de sécurité du catalogue dans le bloc `CATALOGUE` de `google-apps-script/Code.gs` et recalcule le montant côté serveur à partir de l'identifiant du produit, de l'index de variante et de la quantité.
+Le site affiche les prix dans `src/data/products.js`. Le backend conserve une copie de sécurité du catalogue dans le bloc `CATALOGUE` de `google-apps-script/Code.gs` et recalcule le montant côté serveur à partir de l'identifiant du produit, de l'index de variante et de la quantité.
 
 Prix actuellement configurés :
 - AI Box Android — Série Premium : 590 DH (2 Go / 16 Go) ; les variantes 750 DH et 990 DH sont marquées épuisées.
@@ -71,7 +71,7 @@ Livraison :
 - gratuite dès que le sous-total dépasse 300 DH ou lorsqu'un produit du panier inclut la livraison gratuite ;
 - sinon 20 DH à Casablanca et 40 DH dans les autres villes.
 
-Quand un prix, une variante ou la disponibilité change, mets à jour le produit dans `src/data/products.js` et la même entrée dans le bloc `CATALOGUE` de `Code.gs`. Les règles de livraison doivent rester identiques dans `src/lib/delivery.js` et `Code.gs`. Lance `npm test) avant de publier pour vérifier la synchronisation.
+Quand un prix, une variante ou la disponibilité change, mets à jour le produit dans `src/data/products.js` et la même entrée dans le bloc `CATALOGUE` de `Code.gs`. Les règles de livraison doivent rester identiques dans `src/lib/delivery.js` et `Code.gs`. Lance `npm test` avant de publier pour vérifier la synchronisation.
 
 Le navigateur n'envoie pas de prix : il envoie seulement les références de produits, les variantes, les quantités et la zone de livraison. Cela empêche un client de modifier le prix dans son navigateur.
 
@@ -87,7 +87,7 @@ Le navigateur n'envoie pas de prix : il envoie seulement les références de pro
 
 ## 6. Meta Conversions API
 
-Le script conserve l'envoi de l'événement `Purchase) à Meta lors du premier passage d'une commande au statut **Livrée**. Il utilise le total réellement recalculé et stocké dans la commande, la devise MAD et le numéro de commande comme identifiant d'événement. Une propriété de script empêche l'envoi répété du même achat.
+Le script conserve l'envoi de l'événement `Purchase` à Meta lors du premier passage d'une commande au statut **Livrée**. Il utilise le total réellement recalculé et stocké dans la commande, la devise MAD et le numéro de commande comme identifiant d'événement. Une propriété de script empêche l'envoi répété du même achat.
 
 Les propriétés `META_PIXEL_ID` et `META_ACCESS_TOKEN` doivent être définies. La réception de l'événement dépend également de la configuration valide du Pixel et du jeton.
 
