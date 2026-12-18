@@ -15,6 +15,7 @@ import { usePageMeta } from "../lib/usePageMeta";
 import { productJsonLd, productMeta } from "../lib/productMeta";
 import { buildQuestionUrl } from "../lib/whatsapp";
 import WhatsAppIcon from "../components/WhatsAppIcon";
+import { trackMetaEvent } from "../lib/metaTracking";
 
 export default function ProductPage() {
   const { id } = useParams();
@@ -30,61 +31,38 @@ function ProductView({ product }) {
   const variant = product.variants[variantIndex];
   const related = products.filter((item) => item.id !== product.id).slice(0, 3);
   const trackAddToCart = () => {
-  if (typeof window.fbq !== "function") return;
+    trackMetaEvent("AddToCart", {
+      content_name: product.name,
+      content_ids: [product.id],
+      content_type: "product",
+      value: variant.price * qty,
+      currency: "MAD",
+      contents: [
+        {
+          id: product.id,
+          quantity: qty,
+          item_price: variant.price,
+        },
+      ],
+    });
+  };
 
-  window.fbq("track", "AddToCart", {
-    content_name: product.name,
-    content_ids: [product.id],
-    content_type: "product",
-    value: variant.price * qty,
-    currency: "MAD",
-    contents: [
-      {
-        id: product.id,
-        quantity: qty,
-        item_price: variant.price,
-      },
-    ],
-  });
-};
-
-const trackInitiateCheckout = () => {
-  if (typeof window.fbq !== "function") return;
-
-  window.fbq("track", "InitiateCheckout", {
-    content_name: product.name,
-    content_ids: [product.id],
-    content_type: "product",
-    value: variant.price * qty,
-    currency: "MAD",
-    num_items: qty,
-    contents: [
-      {
-        id: product.id,
-        quantity: qty,
-        item_price: variant.price,
-      },
-    ],
-  });
-};
   useEffect(() => {
-  if (typeof window.fbq !== "function") return;
-
-  window.fbq("track", "ViewContent", {
-    content_name: product.name,
-    content_ids: [product.id],
-    content_type: "product",
-    value: variant.price,
-    currency: "MAD",
-    contents: [
-      {
-        id: product.id,
-        quantity: 1,
-        item_price: variant.price,
-      },
-    ],
-  });
-}, [product.id, variantIndex]);
+    trackMetaEvent("ViewContent", {
+      content_name: product.name,
+      content_ids: [product.id],
+      content_type: "product",
+      value: variant.price,
+      currency: "MAD",
+      contents: [
+        {
+          id: product.id,
+          quantity: 1,
+          item_price: variant.price,
+        },
+      ],
+    });
+  }, [product.id, variantIndex]);
   usePageMeta(productMeta(product));
 
   return (
@@ -144,11 +122,7 @@ const trackInitiateCheckout = () => {
 
             <div className="buy-row">
               <QtyStepper value={qty} min={1} max={99} label={product.name} onChange={setQty} />
-              <button className="button button-primary product-buy" onClick={() => {
-  buyNow(product.id, variantIndex, qty);
-  trackAddToCart();
-  trackInitiateCheckout();
-}}>
+              <button className="button button-primary product-buy" onClick={() => buyNow(product.id, variantIndex, qty)}>
                 <ShoppingBag size={18} aria-hidden="true" /> Commander maintenant
               </button>
             </div>

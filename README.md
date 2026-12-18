@@ -27,7 +27,7 @@ npm test           # tests unitaires et composants
 - Filtres par catégorie (dans l'URL : `/?categorie=auto`), fiches produit avec galerie, panier avec quantités, sous-total, persistance.
 - Commande : bouton **Commander maintenant** (fiche produit) ou **Commander** (panier) → formulaire avec récapitulatif → la commande est enregistrée dans un **Google Sheet** (paiement à la livraison, COD). Le serveur recalcule les prix par variante, quantité et livraison, puis renvoie le total confirmé au site.
 - À chaque nouvelle commande, Apps Script peut envoyer un e-mail à l'adresse `NOTIFY_EMAIL` et un modèle WhatsApp via Kapso avec le numéro de commande et le total réel. Les boutons WhatsApp permettent de confirmer ou d'annuler.
-- Lorsque le statut de commande passe pour la première fois à **Livrée**, le script envoie un événement Purchase à Meta Conversions API (si les propriétés Meta sont configurées).
+- Le Pixel navigateur et Meta Conversions API envoient `PageView`, `ViewContent`, `AddToCart` et `InitiateCheckout` avec un identifiant partagé pour déduplication ; `Purchase` reste réservé aux commandes réellement **Livrées**.
 - **Page admin** `/miro` protégée par mot de passe : liste, recherche, statuts et bouton WhatsApp vers le client. Configuration : `google-apps-script/INSTALLATION.md`.
 - Accessibilité : lien d'évitement, focus visible, fenêtres avec Échap + focus piégé, panier fermé non focusable.
 - SEO : titre/description/canonique par page, JSON-LD `Product`, sitemap, robots.txt.
@@ -36,7 +36,7 @@ npm test           # tests unitaires et composants
 - `npm run build` = `vite build` + `scripts/prerender.mjs` : les 4 fiches produit sont **prérendues** (`dist/produit/<id>.html`, HTML React + titre/canonique + préchargement de l'image LCP) puis **hydratées** par le client. `dist/index.html` reste le repli SPA (accueil, suivi, admin, 404).
 - Images : `node scripts/optimize-images.mjs` génère `public/img/*.webp` (variantes 168 → 1080 px, noms hachés) et `src/data/image-manifest.json`, lus par `src/lib/img.js` (`srcSet`, `sizes`, `width`, `height`). À relancer après l'ajout ou le remplacement d'une photo `public/assets/*.jpg|png`.
 - Polices DM Sans / Manrope : WOFF2 locaux dans `public/fonts` (plus de requête Google Fonts).
-- Meta Pixel : le stub `fbq` est inline (PageView/ViewContent/AddToCart… mis en file), `fbevents.js` n'est téléchargé qu'à la première interaction ou ~3 s après le chargement ; la file est rejouée une seule fois.
+- Meta Pixel : le stub `fbq` est inline et charge `fbevents.js` à la première interaction ou ~3 s après le chargement. Le routeur et les actions produit émettent les événements navigateur + CAPI avec le même `eventID` / `event_id` pour déduplication.
 - Code splitting : accueil, suivi, admin, panier et checkout sont chargés à la demande (`src/App.jsx`). Cache : `public/_headers` (`/static`, `/img`, `/fonts` immutables).
 - Sous Windows, lancer les tests depuis PowerShell/cmd (`C:\…`) : depuis Git Bash (`/c/…`), vitest échoue (« failed to find the runner »).
 

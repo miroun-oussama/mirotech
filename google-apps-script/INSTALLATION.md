@@ -93,9 +93,14 @@ Ne configure pas une ancienne valeur `VITE_ORDERS_API_URL` qui pourrait remplace
 
 ## 6. Meta Conversions API
 
-Le script conserve l'envoi de l'événement `Purchase` à Meta lors du premier passage d'une commande au statut **Livrée**. Il utilise le total réellement recalculé et stocké dans la commande, la devise MAD et le numéro de commande comme identifiant d'événement. Une propriété de script empêche l'envoi répété du même achat.
+Le script envoie maintenant deux familles d'événements à Meta Conversions API :
 
-Les propriétés `META_PIXEL_ID` et `META_ACCESS_TOKEN` doivent être définies. La réception de l'événement dépend également de la configuration valide du Pixel et du jeton.
+- **Événements du site** : `PageView`, `ViewContent`, `AddToCart` et `InitiateCheckout`. Ils sont envoyés par le Pixel navigateur et par CAPI avec le même identifiant (`eventID` / `event_id`) afin que Meta les déduplique. Les envois serveur sont limités aux quatre événements autorisés, au domaine `mirotech.ma` et aux références produits du catalogue.
+- **Achat réel** : `Purchase` reste envoyé uniquement au premier passage d'une commande au statut **Livrée**. Il utilise le total réellement recalculé et stocké dans la commande, la devise MAD et le numéro de commande comme identifiant.
+
+Les propriétés `META_PIXEL_ID` et `META_ACCESS_TOKEN` doivent être définies dans Apps Script. Le Pixel utilisé doit être le Pixel MIROTECH (`1494371695948897`), jamais celui de ZAYANE.
+
+Après avoir remplacé `Code.gs`, enregistrez le projet et déployez une **nouvelle version** de l'application Web (Déployer → Gérer les déploiements → Modifier → Nouvelle version). L'URL `/exec` ne change pas. Ouvrez ensuite cette URL : elle doit afficher la version `2026-12-18-meta-capi-web-events-v1`. Le site appelle l'action `metaEvent` seulement sur `https://mirotech.ma` ; si Apps Script n'a pas encore été redéployé, les événements navigateur continuent à fonctionner mais les copies serveur ne seront pas reçues.
 
 ## 7. Commandes et administration
 
