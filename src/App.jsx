@@ -5,6 +5,7 @@ import Footer from "./components/Footer";
 import Header from "./components/Header";
 import { CartProvider, useCart } from "./context/CartContext";
 import NotFound from "./pages/NotFound";
+import { trackMetaEvent } from "./lib/metaTracking";
 import ProductPage from "./pages/ProductPage";
 
 // Code splitting : accueil, suivi, administration, panier et checkout ne sont téléchargés que lorsqu'ils servent.
@@ -45,6 +46,17 @@ function CartOverlays() {
   );
 }
 
+/** Envoie un PageView à chaque navigation SPA, sans mesurer l'espace d'administration. */
+function MetaPageView() {
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    if (pathname !== "/miro" && !pathname.startsWith("/miro/")) {
+      trackMetaEvent("PageView");
+    }
+  }, [pathname, search]);
+  return null;
+}
+
 /** Gère le scroll à la navigation : ancre (#section) si présente, sinon haut de page. */
 function ScrollManager() {
   const { pathname, hash, key, state } = useLocation();
@@ -70,6 +82,7 @@ function ScrollManager() {
 export default function App() {
   return (
     <CartProvider>
+      <MetaPageView />
       <a className="skip-link" href="#contenu">
         Aller au contenu
       </a>
