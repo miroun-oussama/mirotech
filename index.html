@@ -18,7 +18,7 @@ for(var i=0;i<evs.length;i++)b.addEventListener(evs[i],load,{capture:!0,passive:
 f.addEventListener('load',function(){setTimeout(function(){(f.requestIdleCallback||function(c){c()})(load)},3000)})}
 (window, document,'script','https://connect.facebook.net/en_US/fbevents.js');
 fbq('init', '1494371695948897');
-fbq('track', 'PageView');
+// PageView is emitted by the React router with a shared Pixel/CAPI event ID.
 </script>
 <!-- End Meta Pixel Code -->
 
