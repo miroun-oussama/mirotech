@@ -72,7 +72,7 @@ const DELIVERY_ZONES = {
 /* ------------------------------ Points d'entrée ------------------------------ */
 
 // Change ce numéro à chaque modification : il permet de vérifier que la NOUVELLE version est bien en ligne.
-const VERSION = "2026-12-15-dynamic-prices-email-whatsapp-v2";
+const VERSION = "2026-12-18-meta-capi-web-events-v1";
 const ORDER_SHEET_STYLE = "mirotech-orders-style-v1";
 
 function doGet() {
@@ -90,6 +90,7 @@ function doPost(e) {
     if (body.action === "updateStatus") return json_(updateOrderStatus_(body));
     if (body.action === "logout") return json_(logout_(body));
     if (body.action === "whatsappReply") return json_(handleWhatsAppReply_(body));
+    if (body.action === "metaEvent") return json_(sendMetaWebsiteEvent_(body));
     return json_({ ok: false, error: "Action inconnue." });
   } catch (err) {
     return json_({ ok: false, error: "Requête invalide." });
@@ -1086,6 +1087,155 @@ function miroDebugMetaAds() {
   console.log("Onglet Meta Ads trouvé :", !!target);
   console.log("Dernière ligne Meta Ads :", target ? target.getLastRow() : "N/A");
 }
+
+/* ----------------------- META WEBSITE EVENTS (PIXEL + CAPI) ----------------------- */
+
+/**
+ * Receives browser website events and forwards them to Meta Conversions API.
+ * Event names are allowlisted, URLs are restricted to MIROTECH, product data
+ * is filtered against the server catalogue, and event_id matches Pixel eventID.
+ */
+function sendMetaWebsiteEvent_(body) {
+  const allowedEvents = new Set(["PageView", "ViewContent", "AddToCart", "InitiateCheckout"]);
+  const event = body && body.event && typeof body.event === "object" ? body.event : {};
+  const eventName = String(event.name || "");
+  const eventId = String(event.eventId || "");
+  const eventTime = Number(event.eventTime);
+  const sourceUrl = String(event.sourceUrl || "");
+  const userAgent = String(event.userAgent || "").slice(0, 500);
+
+  if (!allowedEvents.has(eventName)) {
+    return { ok: false, error: "Événement Meta non autorisé." };
+  }
+  if (!/^[A-Za-z0-9_-]{8,100}$/.test(eventId)) {
+    return { ok: false, error: "Identifiant d'événement invalide." };
+  }
+  const now = Math.floor(Date.now() / 1000);
+  if (!Number.isFinite(eventTime) ||
+      eventTime < now - 7 * 24 * 60 * 60 ||
+      eventTime > now + 60) {
+    return { ok: false, error: "Date d'événement invalide." };
+  }
+  if (!/^https:\/\/(?:www\.)?mirotech\.ma(?:\/[^\s?#]*)?$/.test(sourceUrl)) {
+    return { ok: false, error: "URL source non autorisée." };
+  }
+  if (!userAgent) {
+    return { ok: false, error: "User-Agent navigateur manquant." };
+  }
+
+  const props = PropertiesService.getScriptProperties();
+  const pixelId = props.getProperty("META_PIXEL_ID");
+  const accessToken = props.getProperty("META_ACCESS_TOKEN");
+  if (!pixelId || !accessToken) {
+    console.error("Meta CAPI Web : Pixel ID ou token manquant.");
+    return { ok: false, error: "Meta CAPI n'est pas configurée." };
+  }
+
+  // Prevent repeated server retries. Meta also deduplicates the browser/server pair
+  // using the same event name and matching eventID/event_id.
+  const cache = CacheService.getScriptCache();
+  const cacheKey = "META_WEB_EVENT_" + metaSha256_(eventName + "|" + eventId).slice(0, 40);
+  if (cache.get(cacheKey)) {
+    return { ok: true, deduplicated: true };
+  }
+
+  const userData = { client_user_agent: userAgent };
+  const fbp = String(event.fbp || "").slice(0, 200);
+  const fbc = String(event.fbc || "").slice(0, 200);
+  if (fbp && !/[\r\n]/.test(fbp)) userData.fbp = fbp;
+  if (fbc && !/[\r\n]/.test(fbc)) userData.fbc = fbc;
+
+  const input = event.customData && typeof event.customData === "object"
+    ? event.customData
+    : {};
+  const customData = {};
+  const validProductIds = Object.keys(CATALOGUE);
+
+  const contentName = String(input.content_name || "").slice(0, 120);
+  if (contentName) customData.content_name = contentName;
+
+  const contentIds = Array.isArray(input.content_ids)
+    ? input.content_ids.map(function(id) { return String(id); })
+        .filter(function(id) { return validProductIds.indexOf(id) !== -1; })
+        .slice(0, 10)
+    : [];
+  if (contentIds.length) customData.content_ids = contentIds;
+
+  if (input.content_type === "product" || input.content_type === "product_group") {
+    customData.content_type = input.content_type;
+  }
+
+  const value = Number(input.value);
+  if (Number.isFinite(value) && value >= 0 && value <= 100000) {
+    customData.value = value;
+  }
+  if (input.currency === "MAD") customData.currency = "MAD";
+
+  const numItems = Number(input.num_items);
+  if (Number.isInteger(numItems) && numItems >= 1 && numItems <= 99) {
+    customData.num_items = numItems;
+  }
+
+  if (Array.isArray(input.contents)) {
+    const contents = input.contents.slice(0, 10).reduce(function(result, item) {
+      const id = String(item && item.id || "");
+      const quantity = Number(item && item.quantity);
+      const itemPrice = Number(item && item.item_price);
+      if (validProductIds.indexOf(id) === -1 ||
+          !Number.isInteger(quantity) || quantity < 1 || quantity > 99 ||
+          !Number.isFinite(itemPrice) || itemPrice < 0 || itemPrice > 10000) {
+        return result;
+      }
+      result.push({ id: id, quantity: quantity, item_price: itemPrice });
+      return result;
+    }, []);
+    if (contents.length) customData.contents = contents;
+  }
+
+  const serverEvent = {
+    event_name: eventName,
+    event_time: Math.floor(eventTime),
+    event_id: eventId,
+    action_source: "website",
+    event_source_url: sourceUrl,
+    user_data: userData
+  };
+  if (Object.keys(customData).length) serverEvent.custom_data = customData;
+
+  try {
+    const url = "https://graph.facebook.com/v25.0/" +
+      encodeURIComponent(pixelId) + "/events";
+    const response = UrlFetchApp.fetch(url, {
+      method: "post",
+      contentType: "application/json",
+      payload: JSON.stringify({
+        data: [serverEvent],
+        access_token: accessToken
+      }),
+      muteHttpExceptions: true
+    });
+
+    const responseCode = response.getResponseCode();
+    const responseText = response.getContentText();
+    if (responseCode < 200 || responseCode >= 300) {
+      console.error("Meta CAPI Web HTTP " + responseCode + " : " + responseText);
+      return { ok: false, error: "Meta n'a pas accepté l'événement." };
+    }
+
+    const result = JSON.parse(responseText);
+    if (Number(result.events_received) !== 1) {
+      console.error("Meta CAPI Web : événement non confirmé : " + responseText);
+      return { ok: false, error: "Meta n'a pas confirmé l'événement." };
+    }
+
+    cache.put(cacheKey, "1", 21600);
+    return { ok: true, eventsReceived: 1 };
+  } catch (error) {
+    console.error("Meta CAPI Web : " + error.message);
+    return { ok: false, error: "Échec de l'envoi Meta." };
+  }
+}
+
 
 /* ----------------------- META CONVERSIONS API ----------------------- */
 
