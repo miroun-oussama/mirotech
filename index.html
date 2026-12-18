@@ -3,7 +3,7 @@
 <head>
   
 <!-- Meta Pixel Code (chargement différé : le script fbevents.js n'est téléchargé qu'à la première interaction ou ~3 s après le chargement).
-     Le stub fbq met en file d'attente init/PageView/ViewContent/AddToCart… ; tout est rejoué une seule fois à l'arrivée du script. -->
+     Le stub fbq met init et les événements en file d'attente ; PageView et les événements produit sont émis par React avec un identifiant partagé Pixel/CAPI. -->
 <script>
 !function(f,b,e,v,n,t,s)
 {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
