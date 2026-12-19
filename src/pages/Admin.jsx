@@ -1,3 +1,4 @@
+import OrderAlerts from "./OrderAlerts";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Eye, EyeOff, ExternalLink, Loader2, LogOut, RefreshCw, Search } from "lucide-react";
 import { money, SITE } from "../lib/format";
@@ -92,6 +93,15 @@ export default function Admin() {
     const saved = readSaved();
     if (saved && ordersEnabled()) load({ token: saved });
   }, [load]);
+
+  useEffect(() => {
+    if (!data || !navigator.serviceWorker) return;
+    function receive(event) {
+      if (event.data?.type === "new-order" && !loading && savingOrder === null) load({ token });
+    }
+    navigator.serviceWorker.addEventListener("message", receive);
+    return () => navigator.serviceWorker.removeEventListener("message", receive);
+  }, [data, token, loading, savingOrder, load]);
 
   const logout = () => {
     logoutOrders(token);
@@ -207,6 +217,7 @@ export default function Admin() {
           <h1>Commandes</h1>
         </div>
         <div className="admin-actions">
+          <OrderAlerts token={token} />
           <button className="button button-outline" onClick={() => load({ token })} disabled={loading || savingOrder !== null}>
             <RefreshCw size={15} className={loading ? "spin" : ""} aria-hidden="true" /> Actualiser
           </button>

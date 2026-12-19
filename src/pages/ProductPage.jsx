@@ -25,7 +25,7 @@ export default function ProductPage() {
 
 function ProductView({ product }) {
   const { addItem, buyNow } = useCart();
-  const [variantIndex, setVariantIndex] = useState(0);
+  const [variantIndex, setVariantIndex] = useState(() => Math.max(0, product.variants.findIndex(v => !v.soldOut)));
   const [qty, setQty] = useState(1);
   const variant = product.variants[variantIndex];
   const related = products.filter((item) => item.id !== product.id).slice(0, 3);

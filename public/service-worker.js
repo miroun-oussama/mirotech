@@ -45,3 +45,27 @@ self.addEventListener("fetch", (event) => {
     return await cache.match(OFFLINE_PAGE) ?? Response.error();
   }));
 });
+
+self.addEventListener("push", event => {
+  const id = event.data?.json()?.data?.orderId;
+  if (!id) return;
+  event.waitUntil(Promise.all([
+    self.registration.showNotification("MIROTECH · Nouvelle commande", {
+      body: "Commande " + id + " reçue. Ouvrir les commandes.",
+      icon: "/pwa/icon-192.png", tag: "order-" + id
+    }),
+    self.clients.matchAll({ type: "window" }).then(windows => {
+      for (const client of windows) {
+        if (/^\/miro\/?$/.test(new URL(client.url).pathname)) client.postMessage({ type: "new-order" });
+      }
+    })
+  ]));
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: "window" }).then(windows => {
+    const admin = windows.find(client => /^\/miro\/?$/.test(new URL(client.url).pathname));
+    return admin ? admin.focus() : self.clients.openWindow("/miro");
+  }));
+});

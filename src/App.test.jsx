@@ -157,9 +157,13 @@ describe("panier et fiche produit (améliorations)", () => {
 describe("rupture de stock", () => {
   it("affiche les versions épuisées sans permettre de les choisir ni de les commander", async () => {
     await renderAt("/produit/ai-premium");
-    const soldOut = screen.getByRole("button", { name: /4 Go RAM \/ 64 Go.*Rupture de stock/ });
+    expect(screen.getByRole("button", { name: /2 Go RAM \/ 16 Go.*Rupture de stock/ })).toBeDisabled();
+    expect(cartReducer([], { type: "add", id: "ai-premium", variantIndex: 0 })).toEqual([]);
+    const soldOut = screen.getByRole("button", { name: /2 Go RAM \/ 32 Go.*Rupture de stock/ });
     expect(soldOut).toBeDisabled();
-    expect(cartReducer([], { type: "add", id: "ai-premium", variantIndex: 2 })).toEqual([]);
+    expect(cartReducer([], { type: "add", id: "ai-premium", variantIndex: 1 })).toEqual([]);
+    expect(screen.getByRole("button", { name: /4 Go RAM \/ 64 Go/, pressed: true })).toBeEnabled();
+    expect(cartReducer([], { type: "add", id: "ai-premium", variantIndex: 2 })).toHaveLength(1);
   });
 });
 

@@ -96,3 +96,7 @@ export function toWhatsappNumber(phone) {
   if (digits.startsWith("0")) return `212${digits.slice(1)}`;
   return digits;
 }
+
+export function registerPush(token, device, registration) {
+  return callApi(ORDERS_API_URL, { action: "push", token, device, registration });
+}

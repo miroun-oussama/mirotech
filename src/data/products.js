@@ -18,13 +18,13 @@ export const products = [
     categories: ["Car Accessories"],
     label: "AI BOX ANDROID",
     description:
-      "Boîtier multimédia Android pour voiture, configuration 2 Go RAM / 16 Go.",
+      "Boîtier multimédia Android pour voiture, configuration 4 Go RAM / 64 Go.",
     image: "/assets/ai-box-premium-02.webp",
     gallery: ["/assets/ai-box-premium-01.webp", "/assets/ai-box-premium-02.webp"],
     variants: [
-      { label: "2 Go RAM / 16 Go", price: 590 },
+      { label: "2 Go RAM / 16 Go", price: 590, soldOut: true },
       { label: "2 Go RAM / 32 Go", price: 750, soldOut: true }, // soldOut : aussi dans google-apps-script/Code.gs
-      { label: "4 Go RAM / 64 Go", price: 990, soldOut: true },
+      { label: "4 Go RAM / 64 Go", price: 990 },
     ],
     compat: COMPAT_AI_BOX,
   },

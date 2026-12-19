@@ -57,3 +57,31 @@ Modifiez `src/lib/delivery.js` **et** `FREE_DELIVERY_MIN` / `DELIVERY_ZONES` dan
 
 ## Données clients
 La feuille contient des noms, téléphones et adresses : partagez-la uniquement avec les personnes qui gèrent les commandes.
+
+## Alertes de commandes sur la PWA admin
+
+1. Dans Firebase, enregistrer une application Web, activer Firebase Cloud Messaging API v1 et Firebase Installations API. Générer une paire de clés Web Push dans les paramètres Cloud Messaging.
+2. Définir les variables publiques de compilation Vite suivantes en local et chez l’hébergeur, puis reconstruire le site.
+
+```dotenv
+VITE_FCM_PROJECT_ID=projectId
+VITE_FCM_API_KEY=apiKey
+VITE_FCM_APP_ID=appId
+VITE_FCM_SENDER_ID=messagingSenderId
+VITE_FCM_VAPID_KEY=cle_publique_web_push
+```
+
+3. Associer Apps Script au même projet Google Cloud via son numéro. Donner au compte qui exécute le déploiement le droit cloudmessaging.messages.create. Ajouter la propriété de script FCM_PROJECT_ID avec le même projectId. Conserver ADMIN_PASSWORD et les autres propriétés.
+4. Mettre à jour Code.gs et inclure ces portées dans oauthScopes du manifeste appsscript.json en préservant les autres portées nécessaires.
+
+```json
+[
+  "https://www.googleapis.com/auth/spreadsheets.currentonly",
+  "https://www.googleapis.com/auth/script.send_mail",
+  "https://www.googleapis.com/auth/script.external_request",
+  "https://www.googleapis.com/auth/firebase.messaging"
+]
+```
+
+5. Réautoriser le script et publier une nouvelle version du déploiement existant exécuté en tant que propriétaire. Tester sur HTTPS après publication du site. Ouvrir /miro, se connecter puis choisir « Activer les alertes ». Sur iPhone utiliser la PWA installée sur l’écran d’accueil. Fermer la PWA, passer une commande de test puis toucher la notification et vérifier la référence. Refaire le test avec la liste ouverte.
+6. Réserver cette option aux appareils personnels. Les alertes continuent après déconnexion. Avant de céder un appareil, désactiver les alertes dans /miro. Pour révoquer tous les appareils, supprimer les propriétés PUSH_… et renouveler les accès admin si nécessaire. Les erreurs FCM sont journalisées sans interrompre la commande. Aucun nouvel essai automatique après une erreur d’envoi.

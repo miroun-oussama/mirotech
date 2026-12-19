@@ -36,9 +36,9 @@ const CATALOGUE = {
   "ai-premium": {
     "name": "AI Box Android — Série Premium",
     "variants": [
-      { "label": "2 Go RAM / 16 Go", "price": 590 },
+      { "label": "2 Go RAM / 16 Go", "price": 590, "soldOut": true },
       { "label": "2 Go RAM / 32 Go", "price": 750, "soldOut": true },
-      { "label": "4 Go RAM / 64 Go", "price": 990, "soldOut": true }
+      { "label": "4 Go RAM / 64 Go", "price": 990 }
     ]
   },
   "ai-standard": {
@@ -85,6 +85,7 @@ function doPost(e) {
     const body = JSON.parse(raw);
     if (body.action === "order") return json_(createOrder_(body));
     if (body.action === "trackOrder") return json_(trackOrder_(body));
+    if (body.action === "push") return json_(registerPush_(body));
     if (body.action === "list") return json_(listOrders_(body));
     if (body.action === "updateStatus") return json_(updateOrderStatus_(body));
     if (body.action === "logout") return json_(logout_(body));
@@ -205,6 +206,7 @@ function createOrder_(body) {
   }
   // L'e-mail part après la libération du verrou : il ne bloque plus les autres commandes.
   notify_(orderId, name, phone, address, lines, total);
+  try { sendPush_(orderId); } catch (_) { console.warn("Envoi push impossible"); }
   return { ok: true, orderId: orderId, total: total };
 }
 
@@ -495,4 +497,40 @@ function safeEqual_(a, b) {
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function registerPush_(body) {
+  if (typeof body.token !== "string" || !CacheService.getScriptCache().get("tok:" + body.token))
+    return { ok: false, error: "Session expirée. Reconnectez-vous." };
+  const props = PropertiesService.getScriptProperties();
+  if (!/^[a-f0-9-]{36}$/.test(body.device) || typeof body.registration !== "string" || body.registration.length > 4096)
+    return { ok: false, error: "Appareil invalide." };
+  const key = "PUSH_" + body.device;
+  if (!body.registration) props.deleteProperty(key);
+  else {
+    if (!props.getProperty("FCM_PROJECT_ID")) return { ok: false, error: "Firebase non configuré." };
+    props.setProperty(key, body.registration);
+  }
+  return { ok: true };
+}
+
+function sendPush_(orderId) {
+  const props = PropertiesService.getScriptProperties();
+  const config = props.getProperties();
+  const keys = Object.keys(config).filter(k => /^PUSH_[a-f0-9-]{36}$/.test(k));
+  if (!config.FCM_PROJECT_ID || !keys.length) return;
+  const headers = { Authorization: "Bearer " + ScriptApp.getOAuthToken() };
+  const results = UrlFetchApp.fetchAll(keys.map(k => ({
+    url: "https://fcm.googleapis.com/v1/projects/" + config.FCM_PROJECT_ID + "/messages:send",
+    method: "post", contentType: "application/json", headers, muteHttpExceptions: true,
+    payload: JSON.stringify({ message: { token: config[k], data: { orderId: String(orderId) },
+      webpush: { headers: { Urgency: "high", TTL: "86400" } } } })
+  })));
+  results.forEach((res, i) => {
+    if (res.getResponseCode() === 200) return;
+    const key = keys[i];
+    if (res.getContentText().includes("UNREGISTERED") && props.getProperty(key) === config[key])
+      props.deleteProperty(key);
+    console.warn("FCM HTTP " + res.getResponseCode());
+  });
 }
