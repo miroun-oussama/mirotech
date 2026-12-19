@@ -92,7 +92,7 @@ describe("Code.gs (Google Apps Script)", () => {
     expect(deliveryFee(219, "")).toBeNull();
     const adapter = [{ product: products.find((p) => p.id === "carplay-2in1") }];
     expect(deliveryFee(219, "", adapter)).toBe(0);
-    expect(src).toMatch(/freeProduct \|\| total > FREE_DELIVERY_MIN/);
+    expect(src).toMatch(/freeProduct \|\| subtotal > FREE_DELIVERY_MIN/);
   });
 
   it("limite les droits au seul classeur et bloque la connexion admin après 5 échecs (mot de passe court)", () => {

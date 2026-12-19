@@ -4,6 +4,7 @@ import { LazyMotion, domAnimation, m, useReducedMotion } from "motion/react";
 import { CheckCircle2, Loader2, ShoppingBag, Truck, X } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { useDialog } from "../lib/useDialog";
+import { trackMetaEvent } from "../lib/metaTracking";
 import { money } from "../lib/format";
 import { celebrate } from "../lib/celebrate";
 import { DELIVERY_FEES, FREE_DELIVERY_MESSAGE, deliveryFee, isFreeDelivery } from "../lib/delivery";
@@ -30,10 +31,12 @@ export default function CheckoutModal({ apiUrl = ORDERS_API_URL }) {
   const ref = useRef(null);
   const reduceMotion = useReducedMotion();
   const requestIdRef = useRef(newRequestId()); // reste identique tant que la commande n'a pas abouti
+  const checkoutEventSentRef = useRef(false);
   const [status, setStatus] = useState("idle"); // idle | sending | done
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const [orderId, setOrderId] = useState("");
+  const [confirmedTotal, setConfirmedTotal] = useState(null);
   const [honeypot, setHoneypot] = useState("");
   // Les saisies restent en mémoire tant que la page est ouverte, même si la fenêtre est fermée.
   const [values, setValues] = useState(EMPTY);
@@ -65,12 +68,36 @@ export default function CheckoutModal({ apiUrl = ORDERS_API_URL }) {
     if (status === "done") {
       setStatus("idle");
       setOrderId("");
+      setConfirmedTotal(null);
     }
     setError("");
     setFieldErrors({});
     closeCheckout();
   };
   useDialog(checkoutOpen, close, ref);
+
+  // Un seul InitiateCheckout par ouverture, que le client arrive du bouton produit ou du panier.
+  useEffect(() => {
+    if (!checkoutOpen) {
+      checkoutEventSentRef.current = false;
+      return;
+    }
+    if (checkoutEventSentRef.current || lines.length === 0) return;
+    checkoutEventSentRef.current = true;
+    trackMetaEvent("InitiateCheckout", {
+      content_name: lines.map((line) => line.product.name).join(", "),
+      content_ids: lines.map((line) => line.product.id),
+      content_type: "product",
+      value: total,
+      currency: "MAD",
+      num_items: count,
+      contents: lines.map((line) => ({
+        id: line.product.id,
+        quantity: line.qty,
+        item_price: line.variant.price,
+      })),
+    });
+  }, [checkoutOpen, lines, count, total]);
 
   // Réveille Apps Script (démarrage à froid : 1 à 4 s) et ouvre la connexion pendant que le client remplit le formulaire.
   useEffect(() => {
@@ -113,6 +140,8 @@ export default function CheckoutModal({ apiUrl = ORDERS_API_URL }) {
       });
       requestIdRef.current = newRequestId();
       setOrderId(res.orderId || "");
+      const serverTotal = Number(res.total);
+      setConfirmedTotal(Number.isFinite(serverTotal) ? serverTotal : null);
       setValues(EMPTY);
       setZone("");
       clear();
@@ -150,6 +179,11 @@ export default function CheckoutModal({ apiUrl = ORDERS_API_URL }) {
             {orderId && (
               <p className="order-id">
                 N° de commande : <strong>{orderId}</strong>
+              </p>
+            )}
+            {confirmedTotal !== null && (
+              <p className="order-id">
+                Total confirmé : <strong>{money(confirmedTotal)}</strong>
               </p>
             )}
             <p className="checkout-note">

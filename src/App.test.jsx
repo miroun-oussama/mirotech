@@ -182,7 +182,7 @@ describe("accueil", () => {
 describe("adresse de l'administration", () => {
   it("/miro affiche la connexion et /admin n'existe plus", async () => {
     const first = await renderAt("/miro");
-    expect(screen.getByRole("heading", { name: "Commandes" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Connexion" })).toBeInTheDocument();
     first.unmount();
     await renderAt("/admin");
     expect(screen.getByText(/n'existe pas/)).toBeInTheDocument();

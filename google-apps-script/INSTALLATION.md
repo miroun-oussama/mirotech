@@ -1,62 +1,115 @@
-# Connecter les commandes à Google Sheets (10 minutes)
+# MIROTECH — Commandes, e-mail, WhatsApp et Meta
 
-Le site n'a pas de serveur : les commandes passent par un petit script Google (Apps Script) attaché à votre feuille.
-Rien n'est publié tant que vous ne faites pas ces étapes — d'ici là, le bouton « Commander » ouvre WhatsApp comme avant.
+Le site transmet les commandes à Google Apps Script, qui les enregistre dans Google Sheets. Le serveur recalcule toujours les prix à partir du catalogue côté serveur : il ne fait pas confiance à un montant envoyé par le navigateur.
 
-## 1. Créer la feuille et le script
-1. Créez un Google Sheet vide, nommez-le par exemple **MIROTECH — Commandes**.
-2. Menu **Extensions → Apps Script**.
-3. Supprimez le code par défaut, collez tout le contenu de `Code.gs` (dans ce dossier), cliquez **Enregistrer**.
+## 1. Déployer le script
 
-## 2. Choisir le mot de passe admin
-1. Dans Apps Script : **Paramètres du projet** (roue dentée) → **Propriétés du script** → **Ajouter une propriété**.
-2. Nom : `ADMIN_PASSWORD` — Valeur : votre mot de passe (6 caractères minimum ; plus il est long, mieux c'est).
-3. Ne l'écrivez jamais dans le code ni dans le site : il est vérifié uniquement côté Google.
+1. Ouvrez le Google Sheet qui contient les commandes.
+2. Allez dans **Extensions → Apps Script**.
+3. Remplacez le contenu du projet par le fichier `Code.gs` de ce dépôt, puis enregistrez.
+4. Dans **Paramètres du projet → Propriétés du script**, ajoutez les propriétés listées ci-dessous.
+5. Autorisez le script à accéder à Google Sheets, envoyer des e-mails et effectuer des requêtes externes quand Google le demande.
+6. Allez dans **Déployer → Gérer les déploiements → Modifier → Nouvelle version**, puis déployez l'application Web. Gardez l'URL `/exec` actuellement utilisée par le site si le déploiement est mis à jour.
 
-## 3. Publier
-1. **Déployer → Nouveau déploiement → type « Application Web »**.
-2. *Exécuter en tant que* : **Moi**. *Qui a accès* : **Tout le monde**.
-   (Le site doit pouvoir envoyer une commande ; la lecture des commandes reste protégée par le mot de passe.)
-3. Autorisez l'accès à la feuille quand Google le demande, puis copiez l'**URL de l'application Web** (finit par `/exec`).
+Pour une première installation : **Déployer → Nouveau déploiement → Application Web**, *Exécuter en tant que* : **Moi**, *Qui a accès* : **Tout le monde**. La lecture administrative des commandes reste protégée par `ADMIN_PASSWORD`.
 
-## 3 bis. (Optionnel) Être prévenu par e-mail
-Ajoutez la propriété `NOTIFY_EMAIL` (votre adresse) : vous recevrez un e-mail à chaque commande, et vous verrez tout de suite un éventuel spam. Google demandera l'autorisation d'envoyer des e-mails au premier déploiement.
+## 2. Propriétés du script
 
-## 4. Relier le site
-1. À la racine du projet, créez le fichier `.env.local` :
-   ```
-   VITE_ORDERS_API_URL=https://script.google.com/macros/s/XXXXXXXX/exec
-   ```
-2. Relancez `npm run dev`, ou refaites `npm run build` avant de publier.
-3. Sur votre hébergeur, ajoutez la même variable `VITE_ORDERS_API_URL` avant le build.
+Configurez les propriétés dans Apps Script, jamais dans GitHub ni dans le code source.
 
-## 5. Utiliser
-- Commandes : l'onglet **Commandes** de la feuille se remplit tout seul (statut « Nouvelle »). Changez le statut à la main : Confirmée, Livrée, Annulée.
-- Page admin : `https://votre-site/miro` → saisissez le mot de passe → liste des commandes, recherche, bouton WhatsApp pour contacter le client.
-- Après 5 mots de passe faux de suite, la connexion est bloquée 15 minutes (cela protège un mot de passe court, mais quelqu'un peut aussi vous bloquer volontairement : attendez 15 minutes). La session admin dure 30 minutes puis demande de se reconnecter.
+| Propriété | Obligatoire | Utilisation |
+|---|---|---|
+| `ADMIN_PASSWORD` | Oui | Mot de passe de la page admin (6 caractères minimum). |
+| `NOTIFY_EMAIL` | Oui pour recevoir les e-mails | Adresse qui reçoit chaque nouvelle commande. |
+| `KAPSO_API_KEY` | Oui pour WhatsApp | Clé API Kapso. |
+| `KAPSO_PHONE_NUMBER_ID` | Oui pour WhatsApp | Identifiant du numéro WhatsApp dans Kapso/Meta. |
+| `KAPSO_TEMPLATE_NAME` | Non | Nom du modèle WhatsApp ; défaut : `mirotech_confirmation_commande`. |
+| `KAPSO_TEMPLATE_LANGUAGE` | Non | Langue du modèle ; défaut : `fr`. |
+| `KAPSO_WEBHOOK_SECRET` | Oui pour les boutons | Secret partagé entre le webhook Kapso et Apps Script. Générer un nouveau secret aléatoire robuste et configurer la même valeur dans Kapso. |
+| `META_PIXEL_ID` | Oui pour Purchase Meta | Identifiant du Pixel MIROTECH. |
+| `META_ACCESS_TOKEN` | Oui pour Purchase Meta | Jeton d'accès Conversions API. |
 
-## Règles de saisie du formulaire
-Nom ou prénom : un seul mot suffit, 60 caractères maximum. Téléphone : numéro marocain (05/06/07 ou +212). Ville et adresse : un seul champ, 150 caractères maximum, aucune autre règle. Ces règles sont revérifiées par `Code.gs`.
-La feuille a 9 colonnes (Date, N° commande, Nom et prénom, Téléphone, Ville et adresse, Articles, Total, Paiement, Statut) : si vous aviez déjà créé la feuille avec une ancienne version, supprimez l'onglet « Commandes » pour qu'il soit recréé.
+**Sécurité :** un ancien secret webhook figurait dans le fichier Apps Script transmis pour analyse. Il faut le révoquer/remplacer dans Kapso et définir un nouveau `KAPSO_WEBHOOK_SECRET` dans les propriétés du script. Ne réutilisez pas le secret exposé. Ne partagez jamais les valeurs de ces propriétés ni de captures qui les révèlent.
 
-## Si vous modifiez Code.gs
-Faites **Déployer → Gérer les déploiements → Modifier → Nouvelle version**, sinon l'ancienne version reste en ligne.
+## 3. Notifications e-mail et WhatsApp
 
-## Quand vous changez un prix
-Modifiez `src/data/products.js` **et** le bloc `CATALOGUE` de `Code.gs`, puis redéployez le script. `npm test` échoue si les deux ne sont pas identiques.
+À la création d'une commande :
+- Apps Script vérifie les produits, les variantes et les quantités.
+- Il recalcule le sous-total, les frais de livraison et le total à payer depuis son catalogue.
+- Il enregistre la commande et son total en DH dans Google Sheets.
+- Il envoie un e-mail à `NOTIFY_EMAIL` avec les articles, le détail des prix et le total à encaisser.
+- Il envoie le modèle WhatsApp à l'acheteur avec les variables `customer_name`, `order_id` et `order_total`, puis les boutons rapides Confirmer / Annuler.
 
-## Quand vous changez les frais de livraison
-Modifiez `src/lib/delivery.js` **et** `FREE_DELIVERY_MIN` / `DELIVERY_ZONES` dans `Code.gs`, puis redéployez le script (`npm test` vérifie qu'ils sont identiques).
+Le modèle WhatsApp approuvé dans WhatsApp Manager doit correspondre au contrat utilisé par le script :
+- Corps : variables nom du client, numéro de commande et total.
+- Bouton rapide d'index 0 : confirmation.
+- Bouton rapide d'index 1 : annulation.
 
-## Sécurité : à savoir
-- L'adresse `/exec` est publique (elle est dans le site). Elle ne permet que d'envoyer une commande ; lire les commandes exige le mot de passe.
-- Ne donnez pas l'accès « éditeur » du Google Sheet à vos employés : un éditeur peut voir le script et le mot de passe. Pour eux, partagez le Sheet en lecture seule ou donnez-leur la page `/miro`.
-- Plafond anti-spam : 30 commandes par tranche de 10 minutes, un client ne peut pas renvoyer deux commandes en moins d'une minute avec le même téléphone.
-- Si vous exportez la feuille en CSV, importez-la en « texte » plutôt que de l'ouvrir directement dans Excel.
-- Vos clients doivent être informés de l'usage de leurs données (loi marocaine 09-08) : le formulaire contient une courte mention ; complétez-la si besoin dans vos mentions légales.
+Les noms de variables doivent rester identiques à ceux du modèle Kapso configuré. Le script n'approuve ni ne crée le modèle WhatsApp à ta place.
 
-## Données clients
-La feuille contient des noms, téléphones et adresses : partagez-la uniquement avec les personnes qui gèrent les commandes.
+### Réponse aux boutons WhatsApp
+
+Le webhook Kapso doit envoyer à l'URL Apps Script `/exec` une requête JSON contenant :
+- `action: "whatsappReply"`
+- `secret` : la valeur partagée `KAPSO_WEBHOOK_SECRET`
+- `phone` : le numéro du client
+- `payload` : le jeton de la réponse rapide reçu de WhatsApp
+
+Le script vérifie le numéro et le jeton uniques de la commande, puis met le statut à Confirmée ou Annulée et répond au client. Les jetons sont invalidés après la première réponse.
+
+## 4. Synchronisation des prix et de la livraison
+
+Le site affiche les prix dans `src/data/products.js`. Le backend conserve une copie de sécurité du catalogue dans le bloc `CATALOGUE` de `google-apps-script/Code.gs` et recalcule le montant côté serveur à partir de l'identifiant du produit, de l'index de variante et de la quantité.
+
+Prix actuellement configurés :
+- AI Box Android — Série Premium : 590 DH (2 Go / 16 Go) ; les variantes 750 DH et 990 DH sont marquées épuisées.
+- AI Box Android — Série Standard : 499 DH (2 Go / 16 Go) et 650 DH (2 Go / 32 Go).
+- Station de charge sans fil 5-en-1 : 385 DH.
+- Adaptateur CarPlay & Android Auto 2-en-1 : 219 DH.
+
+Livraison :
+- gratuite dès que le sous-total dépasse 300 DH ou lorsqu'un produit du panier inclut la livraison gratuite ;
+- sinon 20 DH à Casablanca et 40 DH dans les autres villes.
+
+Quand un prix, une variante ou la disponibilité change, mets à jour le produit dans `src/data/products.js` et la même entrée dans le bloc `CATALOGUE` de `Code.gs`. Les règles de livraison doivent rester identiques dans `src/lib/delivery.js` et `Code.gs`. Lance `npm test` avant de publier pour vérifier la synchronisation.
+
+Le navigateur n'envoie pas de prix : il envoie seulement les références de produits, les variantes, les quantités et la zone de livraison. Cela empêche un client de modifier le prix dans son navigateur.
+
+## 5. Relier et publier le site
+
+L'URL publique de l'application Web Apps Script est configurée directement dans `src/lib/orders.js`, dans la constante `ORDERS_API_URL`. Le site, la page admin et le suivi des commandes utilisent cette même constante.
+
+URL actuellement configurée :
+```
+https://script.google.com/macros/s/AKfycbzpqDqM8ToEba0kZYDHiV3GpptPhYn_GXyIIg201xC_hxT8eAkzr7V2ke8lUfGM-A5FOg/exec
+```
+
+Quand tu crées un nouveau déploiement Apps Script avec une URL différente :
+1. Remplace l'URL dans `src/lib/orders.js`.
+2. Committe le changement sur GitHub ; l'intégration Cloudflare Workers Builds déclenche automatiquement un nouveau build de production après la fusion sur `main`.
+3. Vérifie l'URL Apps Script `/exec` dans un navigateur : la réponse GET doit afficher `ok: true`, le service `mirotech-orders` et la version `2026-12-15-dynamic-prices-email-whatsapp-v2`.
+
+Ne configure pas une ancienne valeur `VITE_ORDERS_API_URL` qui pourrait remplacer l'URL active : le dépôt utilise maintenant l'URL déclarée dans `src/lib/orders.js`.
+
+## 6. Meta Conversions API
+
+Le script envoie maintenant deux familles d'événements à Meta Conversions API :
+
+- **Événements du site** : `PageView`, `ViewContent`, `AddToCart` et `InitiateCheckout`. Ils sont envoyés par le Pixel navigateur et par CAPI avec le même identifiant (`eventID` / `event_id`) afin que Meta les déduplique. Les envois serveur sont limités aux quatre événements autorisés, au domaine `mirotech.ma` et aux références produits du catalogue.
+- **Achat réel** : `Purchase` reste envoyé uniquement au premier passage d'une commande au statut **Livrée**. Il utilise le total réellement recalculé et stocké dans la commande, la devise MAD et le numéro de commande comme identifiant.
+
+Les propriétés `META_PIXEL_ID` et `META_ACCESS_TOKEN` doivent être définies dans Apps Script. Le Pixel utilisé doit être le Pixel MIROTECH (`1494371695948897`), jamais celui de ZAYANE.
+
+Après avoir remplacé `Code.gs`, enregistrez le projet et déployez une **nouvelle version** de l'application Web (Déployer → Gérer les déploiements → Modifier → Nouvelle version). L'URL `/exec` ne change pas. Ouvrez ensuite cette URL : elle doit afficher la version `2026-12-18-meta-capi-web-events-v1`. Le site appelle l'action `metaEvent` seulement sur `https://mirotech.ma` ; si Apps Script n'a pas encore été redéployé, les événements navigateur continuent à fonctionner mais les copies serveur ne seront pas reçues.
+
+## 7. Commandes et administration
+
+- Les commandes arrivent dans l'onglet **Commandes**.
+- La page admin `/miro` permet de consulter les commandes et de changer leur statut.
+- Les statuts utilisés incluent Nouvelle, En attente, Confirmée, Livrée et Annulée.
+- Quand une feuille existante ne contient que les 9 anciennes colonnes, le script ajoute les colonnes de suivi Meta et WhatsApp à droite ; il ne faut pas supprimer l'onglet ni les anciennes commandes.
+
+Après une modification de `Code.gs`, crée une nouvelle version du déploiement Apps Script. Après une modification des prix visibles, republie aussi le site pour que les fiches produit et le panier reflètent les nouveaux prix.
 
 ## Alertes de commandes sur la PWA admin
 
