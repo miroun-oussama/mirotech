@@ -1,6 +1,6 @@
 import { SITE } from "./format";
 import { FREE_DELIVERY_MESSAGE } from "./delivery";
-import { categoryLabelFor, minPrice, availableVariants } from "../data/products";
+import { categoryLabelFor, minPrice, availableVariants, isSoldOut } from "../data/products";
 
 export const DEFAULT_OG_IMAGE = `${SITE.url}/assets/og-mirotech-new.webp`;
 
@@ -17,11 +17,14 @@ const firstSentence = (text) => text.match(/^[^.!?]+[.!?]/)?.[0] ?? text;
 /** Titre, description, canonique et image d'une fiche produit (partagés par la page et le prérendu). */
 export function productMeta(product) {
   const seoName = SEO_NAMES[product.id] ?? product.name;
-  const price = `${availableVariants(product).length > 1 ? "dès " : ""}${minPrice(product)} DH`;
+  const soldOut = isSoldOut(product);
+  const price = soldOut ? "" : `${availableVariants(product).length > 1 ? "dès " : ""}${minPrice(product)} DH`;
   const delivery = product.freeDelivery ? "Livraison gratuite." : `${FREE_DELIVERY_MESSAGE}.`;
   return {
-    title: `${seoName} au Maroc — ${price} | ${SITE.name}`,
-    description: `${firstSentence(product.description)} Prix : ${price}, paiement à la livraison. ${delivery}`,
+    title: `${seoName} au Maroc — ${soldOut ? "rupture de stock" : price} | ${SITE.name}`,
+    description: soldOut
+      ? `${firstSentence(product.description)} Actuellement en rupture de stock.`
+      : `${firstSentence(product.description)} Prix : ${price}, paiement à la livraison. ${delivery}`,
     canonical: `${SITE.url}/produit/${product.id}`,
     // Les réseaux sociaux lisent mal le WebP : on partage le jpg d'origine, toujours publié dans /assets.
     image: `${SITE.url}${product.image}`,

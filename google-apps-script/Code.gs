@@ -38,7 +38,7 @@ const CATALOGUE = {
     "variants": [
       { "label": "2 Go RAM / 16 Go", "price": 590, "soldOut": true },
       { "label": "2 Go RAM / 32 Go", "price": 750, "soldOut": true },
-      { "label": "4 Go RAM / 64 Go", "price": 990 }
+      { "label": "4 Go RAM / 64 Go", "price": 990, "soldOut": true }
     ]
   },
   "ai-standard": {

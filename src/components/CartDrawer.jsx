@@ -4,7 +4,7 @@ import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { ArrowRight, Banknote, ShoppingBag, Trash2, Truck, X } from "lucide-react";
 import QtyStepper from "./QtyStepper";
 import { useCart } from "../context/CartContext";
-import { minPrice, availableVariants, products } from "../data/products";
+import { minPrice, availableVariants, isSoldOut, products } from "../data/products";
 import { useDialog } from "../lib/useDialog";
 import { DELIVERY_FEES, DELIVERY_RATES, FREE_DELIVERY_MESSAGE, isFreeDelivery } from "../lib/delivery";
 import { money } from "../lib/format";
@@ -47,7 +47,7 @@ export default function CartDrawer() {
             <h3>Votre panier est vide</h3>
             <p>Ajoutez un accessoire pour commencer.</p>
             <ul className="cart-suggest" aria-label="Produits à découvrir">
-              {products.slice(0, 3).map((p) => (
+              {products.filter((p) => !isSoldOut(p)).slice(0, 3).map((p) => (
                 <li key={p.id}>
                   <Link to={`/produit/${p.id}`} onClick={closeCart}>
                     <img {...imgProps(p.image, SIZES.card, { fallbackWidth: 540 })} alt="" loading="lazy" decoding="async" style={p.fit ? { objectFit: p.fit } : undefined} />

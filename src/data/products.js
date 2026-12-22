@@ -24,7 +24,7 @@ export const products = [
     variants: [
       { label: "2 Go RAM / 16 Go", price: 590, soldOut: true },
       { label: "2 Go RAM / 32 Go", price: 750, soldOut: true }, // soldOut : aussi dans google-apps-script/Code.gs
-      { label: "4 Go RAM / 64 Go", price: 990 },
+      { label: "4 Go RAM / 64 Go", price: 990, soldOut: true },
     ],
     compat: COMPAT_AI_BOX,
   },
@@ -148,6 +148,8 @@ export const products = [
 export const getProduct = (id) => products.find((p) => p.id === id);
 
 export const availableVariants = (product) => product.variants.filter((v) => !v.soldOut);
+
+export const isSoldOut = (product) => availableVariants(product).length === 0;
 
 export const minPrice = (product) => Math.min(...availableVariants(product).map((v) => v.price));
 

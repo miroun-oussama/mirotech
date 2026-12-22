@@ -2,13 +2,14 @@ import { useState, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Banknote, ChevronDown, LifeBuoy, Plus, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
 import AnimatedPrice from "../components/AnimatedPrice";
+import Benefits from "../components/Benefits";
 import ProductCard from "../components/ProductCard";
 import ProductDescription from "../components/ProductDescription";
 import ProductGallery from "../components/ProductGallery";
 import QtyStepper from "../components/QtyStepper";
 import NotFound from "./NotFound";
 import { useCart } from "../context/CartContext";
-import { categoryLabelFor, getProduct, products } from "../data/products";
+import { categoryLabelFor, getProduct, isSoldOut, products } from "../data/products";
 import { money } from "../lib/format";
 import { DELIVERY_TERMS, FREE_DELIVERY_MESSAGE } from "../lib/delivery";
 import { usePageMeta } from "../lib/usePageMeta";
@@ -29,6 +30,7 @@ function ProductView({ product }) {
   const [variantIndex, setVariantIndex] = useState(() => Math.max(0, product.variants.findIndex(v => !v.soldOut)));
   const [qty, setQty] = useState(1);
   const variant = product.variants[variantIndex];
+  const soldOut = isSoldOut(product);
   const related = products.filter((item) => item.id !== product.id).slice(0, 3);
   const trackAddToCart = () => {
     trackMetaEvent("AddToCart", {
@@ -94,9 +96,9 @@ function ProductView({ product }) {
                     <button
                       key={v.label}
                       type="button"
-                      className={`variant${i === variantIndex ? " active" : ""}`}
+                      className={`variant${i === variantIndex && !v.soldOut ? " active" : ""}`}
                       disabled={v.soldOut}
-                      aria-pressed={i === variantIndex}
+                      aria-pressed={i === variantIndex && !v.soldOut}
                       onClick={() => setVariantIndex(i)}
                     >
                       <span>{v.label}</span>
@@ -109,29 +111,35 @@ function ProductView({ product }) {
               <p className="product-kind">Version : {variant.label}</p>
             )}
 
-            <div className="price-row" aria-live="polite">
-              <div className="modal-price">
-                <AnimatedPrice value={variant.price * qty} />
+            {soldOut ? (
+              <p className="sold-out" role="status">Rupture de stock</p>
+            ) : (
+              <>
+              <div className="price-row" aria-live="polite">
+                <div className="modal-price">
+                  <AnimatedPrice value={variant.price * qty} />
+                </div>
+                {qty > 1 && (
+                  <span className="price-detail">
+                    {qty} × {money(variant.price)}
+                  </span>
+                )}
               </div>
-              {qty > 1 && (
-                <span className="price-detail">
-                  {qty} × {money(variant.price)}
-                </span>
-              )}
-            </div>
 
-            <div className="buy-row">
-              <QtyStepper value={qty} min={1} max={99} label={product.name} onChange={setQty} />
-              <button className="button button-primary product-buy" onClick={() => buyNow(product.id, variantIndex, qty)}>
-                <ShoppingBag size={18} aria-hidden="true" /> Commander maintenant
-              </button>
-            </div>
-            <button className="button button-outline product-add" onClick={() => {
+              <div className="buy-row">
+                <QtyStepper value={qty} min={1} max={99} label={product.name} onChange={setQty} />
+                <button className="button button-primary product-buy" onClick={() => buyNow(product.id, variantIndex, qty)}>
+                  <ShoppingBag size={18} aria-hidden="true" /> Commander maintenant
+                </button>
+              </div>
+              <button className="button button-outline product-add" onClick={() => {
   addItem(product.id, variantIndex, qty);
   trackAddToCart();
 }}>
-              Ajouter au panier <Plus size={18} aria-hidden="true" />
-            </button>
+                Ajouter au panier <Plus size={18} aria-hidden="true" />
+              </button>
+              </>
+            )}
 
             <ul className="assurances">
               <li>
@@ -185,6 +193,8 @@ function ProductView({ product }) {
           </div>
         </div>
 
+        <Benefits className="mt-14 list-none px-0" />
+
         <section aria-labelledby="related-products-title">
           <h2 className="related-title" id="related-products-title">
             Dans la même <em>sélection.</em>
@@ -195,6 +205,7 @@ function ProductView({ product }) {
         </section>
       </div>
 
+      {!soldOut && (
       <div className="buy-bar" role="region" aria-label="Achat rapide">
         <div>
           <span>
@@ -207,6 +218,7 @@ function ProductView({ product }) {
           Commander <ShoppingBag size={16} aria-hidden="true" />
         </button>
       </div>
+      )}
     </>
   );
 }

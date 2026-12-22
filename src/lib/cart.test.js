@@ -29,10 +29,10 @@ describe("cartReducer", () => {
 
 describe("totaux (prix communiqués par MIROTECH)", () => {
   it("calcule le sous-total selon la variante", () => {
-    let cart = cartReducer([], { type: "add", id: "ai-premium", variantIndex: 2 }); // 990
+    let cart = cartReducer([], { type: "add", id: "ai-standard", variantIndex: 1 }); // 650
     cart = cartReducer(cart, { type: "add", id: "carplay-2in1" }); // 219
     cart = cartReducer(cart, { type: "add", id: "carplay-2in1" });
-    expect(cartTotal(cart)).toBe(990 + 219 * 2);
+    expect(cartTotal(cart)).toBe(650 + 219 * 2);
     expect(cartCount(cart)).toBe(3);
   });
 });

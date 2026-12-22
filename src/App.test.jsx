@@ -162,8 +162,9 @@ describe("rupture de stock", () => {
     const soldOut = screen.getByRole("button", { name: /2 Go RAM \/ 32 Go.*Rupture de stock/ });
     expect(soldOut).toBeDisabled();
     expect(cartReducer([], { type: "add", id: "ai-premium", variantIndex: 1 })).toEqual([]);
-    expect(screen.getByRole("button", { name: /4 Go RAM \/ 64 Go/, pressed: true })).toBeEnabled();
-    expect(cartReducer([], { type: "add", id: "ai-premium", variantIndex: 2 })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: /4 Go RAM \/ 64 Go.*Rupture de stock/ })).toBeDisabled();
+    expect(cartReducer([], { type: "add", id: "ai-premium", variantIndex: 2 })).toEqual([]);
+    expect(screen.queryByRole("button", { name: /Commander|Ajouter au panier/ })).not.toBeInTheDocument();
   });
 });
 

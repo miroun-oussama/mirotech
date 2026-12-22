@@ -62,7 +62,7 @@ Le script vérifie le numéro et le jeton uniques de la commande, puis met le st
 Le site affiche les prix dans `src/data/products.js`. Le backend conserve une copie de sécurité du catalogue dans le bloc `CATALOGUE` de `google-apps-script/Code.gs` et recalcule le montant côté serveur à partir de l'identifiant du produit, de l'index de variante et de la quantité.
 
 Prix actuellement configurés :
-- AI Box Android — Série Premium : 590 DH (2 Go / 16 Go) ; les variantes 750 DH et 990 DH sont marquées épuisées.
+- AI Box Android — Série Premium : toutes les variantes (590, 750 et 990 DH) sont marquées épuisées.
 - AI Box Android — Série Standard : 499 DH (2 Go / 16 Go) et 650 DH (2 Go / 32 Go).
 - Station de charge sans fil 5-en-1 : 385 DH.
 - Adaptateur CarPlay & Android Auto 2-en-1 : 219 DH.
