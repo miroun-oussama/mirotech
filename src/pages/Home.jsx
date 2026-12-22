@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import InstagramIcon from "../components/InstagramIcon";
 import WhatsAppIcon from "../components/WhatsAppIcon";
+import Benefits from "../components/Benefits";
 import MirotechHero from "../components/MirotechHero";
 import ProductCard from "../components/ProductCard";
 import Reveal from "../components/Reveal";
@@ -117,6 +118,8 @@ export default function Home() {
       </section>
 
       <section className="section steps-section" id="comment-commander">
+        <Benefits className="mb-14 list-none px-0" />
+
         <Reveal className="section-heading">
           <div>
             <p className="eyebrow">SIMPLE ET RAPIDE</p>

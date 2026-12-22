@@ -9,7 +9,6 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import { CATEGORIES } from "../data/products";
-import Benefits from "./Benefits";
 import Reveal from "./Reveal";
 
 const CATEGORY_ICONS = {
@@ -84,9 +83,6 @@ export default function MirotechHero() {
                 <ArrowUpRight size={18} aria-hidden="true" />
               </Link>
             </div>
-
-            {/* Avantages */}
-            <Benefits className="mt-9 max-w-[620px] max-sm:list-none max-sm:px-0" />
           </div>
 
           {/* Visuel */}
