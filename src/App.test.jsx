@@ -54,7 +54,7 @@ describe("boutique", () => {
 
   it("affiche les 4 produits et filtre par catégorie", async () => {
     await renderAt("/");
-    expect(screen.getAllByRole("heading", { level: 3 }).filter((h) => h.closest(".product-card"))).toHaveLength(4);
+    expect(screen.getAllByRole("heading", { level: 3 }).filter((h) => h.closest(".product-card"))).toHaveLength(6);
     fireEvent.click(screen.getByRole("button", { name: "Recharge" }));
     const cards = document.querySelectorAll(".product-card");
     expect(cards).toHaveLength(1);

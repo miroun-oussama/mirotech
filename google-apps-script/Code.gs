@@ -57,6 +57,16 @@ const CATALOGUE = {
     "name": "Adaptateur sans fil CarPlay & Android Auto 2-en-1",
     "variants": [{ "label": "Adaptateur 2-en-1", "price": 219 }],
     "freeDelivery": true
+  },
+  "smartwatch-hk10-mini": {
+    "name": "Smartwatch HK10 mini — Écran AMOLED",
+    "variants": [{ "label": "HK10 mini", "price": 1200 }],
+    "freeDelivery": true
+  },
+  "smartwatch-hk10-pro-max-plus": {
+    "name": "Smartwatch HK10 PRO MAX+ — Écran AMOLED",
+    "variants": [{ "label": "HK10 PRO MAX+", "price": 1200 }],
+    "freeDelivery": true
   }
 };
 // CATALOGUE-END
@@ -72,7 +82,7 @@ const DELIVERY_ZONES = {
 /* ------------------------------ Points d'entrée ------------------------------ */
 
 // Change ce numéro à chaque modification : il permet de vérifier que la NOUVELLE version est bien en ligne.
-const VERSION = "2026-12-18-meta-capi-web-events-v1";
+const VERSION = "2026-12-22-smartwatches-hk10";
 const ORDER_SHEET_STYLE = "mirotech-orders-style-v1";
 
 function doGet() {

@@ -13,6 +13,42 @@ export const CATEGORIES = [
 
 export const products = [
   {
+    id: "smartwatch-hk10-mini",
+    name: "Smartwatch HK10 mini — Écran AMOLED",
+    categories: ["Gadgets"],
+    label: "SMARTWATCH",
+    description:
+      "Montre connectée HK10 mini avec écran AMOLED. Application Wearfit, suivi de la fréquence cardiaque et NFC.",
+    image: "/assets/smartwatch-hk10-mini-01.webp",
+    gallery: [
+      "/assets/smartwatch-hk10-mini-01.webp",
+      "/assets/smartwatch-hk10-mini-02.webp",
+      "/assets/smartwatch-hk10-mini-03.webp",
+      "/assets/smartwatch-hk10-mini-04.webp",
+      "/assets/smartwatch-hk10-mini-05.webp",
+    ],
+    variants: [{ label: "HK10 mini", price: 1200 }],
+    freeDelivery: true, // aussi dans CATALOGUE de google-apps-script/Code.gs
+    compat: "Compatibilité avec votre téléphone à confirmer avant achat.",
+  },
+  {
+    id: "smartwatch-hk10-pro-max-plus",
+    name: "Smartwatch HK10 PRO MAX+ — Écran AMOLED",
+    categories: ["Gadgets"],
+    label: "SMARTWATCH",
+    description: "Montre connectée HK10 PRO MAX+ avec écran AMOLED. Application Wearfit.",
+    image: "/assets/smartwatch-hk10-pro-max-plus-01.webp",
+    gallery: [
+      "/assets/smartwatch-hk10-pro-max-plus-01.webp",
+      "/assets/smartwatch-hk10-pro-max-plus-02.webp",
+      "/assets/smartwatch-hk10-pro-max-plus-03.webp",
+      "/assets/smartwatch-hk10-pro-max-plus-04.webp",
+    ],
+    variants: [{ label: "HK10 PRO MAX+", price: 1200 }],
+    freeDelivery: true, // aussi dans CATALOGUE de google-apps-script/Code.gs
+    compat: "Compatibilité avec votre téléphone à confirmer avant achat.",
+  },
+  {
     id: "ai-premium",
     name: "AI Box Android — Série Premium",
     categories: ["Car Accessories"],
@@ -154,4 +190,8 @@ export const isSoldOut = (product) => availableVariants(product).length === 0;
 export const minPrice = (product) => Math.min(...availableVariants(product).map((v) => v.price));
 
 export const categoryLabelFor = (product) =>
-  product.categories.includes("Car Accessories") ? "Technologie automobile" : "Recharge & accessoires";
+  product.categories.includes("Car Accessories")
+    ? "Technologie automobile"
+    : product.categories.includes("Charging & Power")
+      ? "Recharge & accessoires"
+      : "Objets connectés";

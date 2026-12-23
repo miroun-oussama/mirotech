@@ -246,6 +246,123 @@
   "base": "/img/chargeur-5-en-1-03",
   "hash": "3b6b80e2"
  },
+ "/assets/smartwatch-hk10-mini-01.webp": {
+  "w": 1171,
+  "h": 1560,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1080
+  ],
+  "base": "/img/smartwatch-hk10-mini-01",
+  "hash": "0d7758aa"
+ },
+ "/assets/smartwatch-hk10-mini-02.webp": {
+  "w": 1206,
+  "h": 1600,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1080
+  ],
+  "base": "/img/smartwatch-hk10-mini-02",
+  "hash": "a96655e1"
+ },
+ "/assets/smartwatch-hk10-mini-03.webp": {
+  "w": 1171,
+  "h": 1560,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1080
+  ],
+  "base": "/img/smartwatch-hk10-mini-03",
+  "hash": "07603b20"
+ },
+ "/assets/smartwatch-hk10-mini-04.webp": {
+  "w": 1068,
+  "h": 1600,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1068
+  ],
+  "base": "/img/smartwatch-hk10-mini-04",
+  "hash": "b72ab969"
+ },
+ "/assets/smartwatch-hk10-mini-05.webp": {
+  "w": 1068,
+  "h": 1600,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1068
+  ],
+  "base": "/img/smartwatch-hk10-mini-05",
+  "hash": "3fc75d44"
+ },
+ "/assets/smartwatch-hk10-pro-max-plus-01.webp": {
+  "w": 1284,
+  "h": 1272,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1080
+  ],
+  "base": "/img/smartwatch-hk10-pro-max-plus-01",
+  "hash": "3d104545"
+ },
+ "/assets/smartwatch-hk10-pro-max-plus-02.webp": {
+  "w": 1284,
+  "h": 1597,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1080
+  ],
+  "base": "/img/smartwatch-hk10-pro-max-plus-02",
+  "hash": "fdd60b83"
+ },
+ "/assets/smartwatch-hk10-pro-max-plus-03.webp": {
+  "w": 1218,
+  "h": 1600,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1080
+  ],
+  "base": "/img/smartwatch-hk10-pro-max-plus-03",
+  "hash": "949c28d7"
+ },
+ "/assets/smartwatch-hk10-pro-max-plus-04.webp": {
+  "w": 1200,
+  "h": 1600,
+  "widths": [
+   168,
+   360,
+   540,
+   720,
+   1080
+  ],
+  "base": "/img/smartwatch-hk10-pro-max-plus-04",
+  "hash": "e98f5934"
+ },
  "/assets/mirotech-logo-transparent.webp": {
   "w": 1400,
   "h": 345,

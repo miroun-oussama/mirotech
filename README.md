@@ -33,7 +33,7 @@ npm test           # tests unitaires et composants
 - SEO : titre/description/canonique par page, JSON-LD `Product`, sitemap, robots.txt.
 
 ## Performance
-- `npm run build` = `vite build` + `scripts/prerender.mjs` : les 4 fiches produit sont **prérendues** (`dist/produit/<id>.html`, HTML React + titre/canonique + préchargement de l'image LCP) puis **hydratées** par le client. `dist/index.html` reste le repli SPA (accueil, suivi, admin, 404).
+- `npm run build` = `vite build` + `scripts/prerender.mjs` : les fiches produit sont **prérendues** (`dist/produit/<id>.html`, HTML React + titre/canonique + préchargement de l'image LCP) puis **hydratées** par le client. `dist/index.html` reste le repli SPA (accueil, suivi, admin, 404).
 - Images : `node scripts/optimize-images.mjs` génère `public/img/*.webp` (variantes 168 → 1080 px, noms hachés) et `src/data/image-manifest.json`, lus par `src/lib/img.js` (`srcSet`, `sizes`, `width`, `height`). À relancer après l'ajout ou le remplacement d'une photo `public/assets/*.jpg|png`.
 - Polices DM Sans / Manrope : WOFF2 locaux dans `public/fonts` (plus de requête Google Fonts).
 - Meta Pixel : le stub `fbq` est inline et charge `fbevents.js` à la première interaction ou ~3 s après le chargement. Le routeur et les actions produit émettent les événements navigateur + CAPI avec le même `eventID` / `event_id` pour déduplication.

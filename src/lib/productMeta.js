@@ -10,6 +10,8 @@ const SEO_NAMES = {
   "ai-premium": "AI Box Android Premium",
   "ai-standard": "AI Box Android Standard",
   "charger-5in1": "Station de charge sans fil 5-en-1",
+  "smartwatch-hk10-mini": "Smartwatch HK10 mini AMOLED",
+  "smartwatch-hk10-pro-max-plus": "Smartwatch HK10 PRO MAX+ AMOLED",
 };
 
 const firstSentence = (text) => text.match(/^[^.!?]+[.!?]/)?.[0] ?? text;
