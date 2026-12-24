@@ -20,6 +20,9 @@
 /assets/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
+/catalogue.json
+  Cache-Control: no-cache
+
 /service-worker.js
   Cache-Control: no-cache
 

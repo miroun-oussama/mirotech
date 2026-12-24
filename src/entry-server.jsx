@@ -2,6 +2,7 @@
 import { prerender } from "react-dom/static";
 import { StaticRouter } from "react-router-dom";
 import App from "./App";
+import { serverCatalogue } from "./data/catalogue";
 import { products } from "./data/products";
 import { SIZES, imgProps, imgSrc } from "./lib/img";
 import { productMeta } from "./lib/productMeta";
@@ -14,6 +15,8 @@ export function pages() {
     lcp: imgProps(p.gallery[Math.max(0, p.gallery.indexOf(p.image))], SIZES.gallery),
   }));
 }
+
+export const catalogue = () => serverCatalogue(products);
 
 export function offlineProducts() {
   return products.map(({ name, description, image, variants }) => ({

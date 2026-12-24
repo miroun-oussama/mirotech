@@ -61,23 +61,6 @@ describe("toWhatsappNumber", () => {
 describe("Code.gs (Google Apps Script)", () => {
   const src = readFileSync(resolve(process.cwd(), "google-apps-script/Code.gs"), "utf8");
 
-  it("le catalogue du serveur est identique à src/data/products.js (prix recalculés côté serveur)", () => {
-    const block = src.split("// CATALOGUE-START")[1].split("// CATALOGUE-END")[0];
-    const json = block.replace(/^\s*const CATALOGUE =/, "").trim().replace(/;$/, "");
-    const server = JSON.parse(json);
-    const expected = Object.fromEntries(
-      products.map((p) => [
-        p.id,
-        {
-          name: p.name,
-          variants: p.variants.map((v) => ({ label: v.label, price: v.price, ...(v.soldOut && { soldOut: true }) })),
-          ...(p.freeDelivery && { freeDelivery: true }),
-        },
-      ]),
-    );
-    expect(server).toEqual(expected);
-  });
-
   it("les frais de livraison du serveur sont identiques à ceux du site", () => {
     expect(src).toContain(`FREE_DELIVERY_MIN = ${FREE_DELIVERY_MIN};`);
     for (const [zone, fee] of Object.entries(DELIVERY_FEES)) {

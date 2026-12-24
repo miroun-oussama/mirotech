@@ -13,13 +13,13 @@ npm test           # tests unitaires et composants
 ```
 
 ## Structure
-- `src/data/products.js` — catalogue côté site (produits, variantes, prix, mentions de compatibilité, catégories). Pour un changement de prix ou de disponibilité, synchroniser aussi le bloc `CATALOGUE` de `google-apps-script/Code.gs` ; le serveur recalcule toujours le total et ne fait pas confiance au navigateur.
+- `src/data/products.js` — catalogue côté site (produits, variantes, prix, mentions de compatibilité, catégories). Publier le site suffit : Apps Script lit le `catalogue.json` généré au build, recalcule toujours le total et ne fait pas confiance au navigateur.
 - `src/lib/` — logique pure et testée : panier (`cart.js`), message WhatsApp (`whatsapp.js`), formats/constantes (`format.js`).
 - `src/context/CartContext.jsx` — état du panier (persisté dans `localStorage`, synchronisé entre onglets).
 - `src/pages/` — accueil, fiche produit (`/produit/:id`, galerie + choix de version), 404.
 - `src/components/` — en-tête, pied de page, tiroir panier, formulaire de commande, carte produit.
 - `src/styles.css` (design d’origine) + `src/extra.css` (accessibilité, page produit) + `src/redesign.css` (refonte visuelle) + `src/tailwind.css` (utilitaires Tailwind sans reset, utilisés par `MirotechHero.jsx`). Accent : vert néon `#c4f000`, aligné sur le logo.
-- `google-apps-script/` — `Code.gs` (backend Google Sheets, notification e-mail, confirmation WhatsApp/Kapso et Meta Conversions API) et guide d'installation. Le catalogue serveur doit rester synchronisé avec `src/data/products.js`.
+- `google-apps-script/` — `Code.gs` (backend Google Sheets, notification e-mail, confirmation WhatsApp/Kapso et Meta Conversions API) et guide d'installation. Le catalogue serveur est lu depuis le site.
 - `public/` — images, favicon, `robots.txt`, `sitemap.xml`, `_redirects`, `_headers` (en-têtes de sécurité et de cache Netlify/Cloudflare ; `vercel.json` pour Vercel : CSP limitée à script.google.com).
 - `legacy/` — ancienne version statique (HTML/JS/CSS), conservée pour référence.
 

@@ -17,18 +17,37 @@ export const products = [
     name: "Smartwatch HK10 mini — Écran AMOLED",
     categories: ["Gadgets"],
     label: "SMARTWATCH",
+    // Résumé court : cartes produit et référencement. Le texte complet est dans « details ».
     description:
       "Montre connectée HK10 mini avec écran AMOLED. Application Wearfit, suivi de la fréquence cardiaque et NFC.",
-    image: "/assets/smartwatch-hk10-mini-01.webp",
+    details: [
+      {
+        lang: "ar",
+        title: "⌚ Montre Connectée HK10 Mini – Style & Élégance",
+        text: "بغيتي smartwatch صغيرة، élégante وعملية؟ 😍 اكتشف HK10 Mini (38mm-41mm)، الساعة الذكية اللي كتجمع بين design moderne، confort و fonctionnalités pratiques باش تكون معاك كل نهار.",
+        pointsTitle: "✨ Les fonctionnalités",
+        points: [
+          [null, "حجم صغير وأنيق كيناسب معصمك وكيعطيك look élégant.", "Format compact 38mm-41mm :"],
+          [null, "خليك متابع notifications ديال téléphone ديالك مباشرة من الساعة.", "Notifications intelligentes :"],
+          [null, "إمكانية إجراء واستقبال les appels مباشرة من الساعة، حسب إصدار الموديل.", "Appels Bluetooth :"],
+          [null, "تابع عدد الخطوات ديالك خلال النهار.", "Suivi des pas :"],
+          [null, "راقب النشاط اليومي ديالك.", "Suivi de l’activité sportive :"],
+          [null, "مناسبة للاستعمال اليومي وكتكمل style ديالك.", "Design moderne :"],
+        ],
+        noteTitle: "❤️ علاش تختار HK10 Mini؟",
+        note: "بفضل حجمها compact وdesign élégant، HK10 Mini اختيار عملي للي بغا smartwatch خفيفة وأنيقة للاستعمال اليومي.",
+      },
+    ],
+    image: "/assets/smartwatch-hk10-mini-03.webp",
     gallery: [
+      "/assets/smartwatch-hk10-mini-03.webp",
       "/assets/smartwatch-hk10-mini-01.webp",
       "/assets/smartwatch-hk10-mini-02.webp",
-      "/assets/smartwatch-hk10-mini-03.webp",
       "/assets/smartwatch-hk10-mini-04.webp",
       "/assets/smartwatch-hk10-mini-05.webp",
     ],
-    variants: [{ label: "HK10 mini", price: 1200 }],
-    freeDelivery: true, // aussi dans CATALOGUE de google-apps-script/Code.gs
+    variants: [{ label: "HK10 mini", price: 280 }],
+    freeDelivery: true,
     compat: "Compatibilité avec votre téléphone à confirmer avant achat.",
   },
   {
@@ -36,7 +55,27 @@ export const products = [
     name: "Smartwatch HK10 PRO MAX+ — Écran AMOLED",
     categories: ["Gadgets"],
     label: "SMARTWATCH",
-    description: "Montre connectée HK10 PRO MAX+ avec écran AMOLED. Application Wearfit.",
+    // Résumé court : cartes produit et référencement. Le texte complet est dans « details ».
+    description:
+      "Montre connectée HK10 PRO MAX+ avec écran AMOLED 2,02 pouces, appels Bluetooth et notifications. Application Wearfit.",
+    details: [
+      {
+        lang: "ar",
+        title: "⌚ Montre Connectée HK10 Pro Max+ – Élégance & Technologie",
+        text: "خليك toujours connecté مع HK10 Pro Max+\u200E! 😍 استمتع بتجربة مميزة مع écran AMOLED كبير 2.02 pouces، تصميم élégant و fonctionnalités pratiques اللي غادي تسهّل عليك حياتك اليومية.",
+        pointsTitle: "✨ Fonctionnalités principales",
+        points: [
+          [null, "شاشة كبيرة وواضحة بتجربة مشاهدة ممتعة.", "Écran AMOLED 2.02 pouces :"],
+          [null, "دير واستقبل les appels مباشرة من ساعتك.", "Appels Bluetooth :"],
+          [null, "توصلك notifications ديال WhatsApp, Instagram, Facebook وباقي applications ديال téléphone.", "Notifications intelligentes :"],
+          [null, "تابع عدد الخطوات ديالك يومياً.", "Suivi des pas :"],
+          [null, "راقب l’activité physique ديالك.", "Suivi sportif :"],
+          [null, "élégance et confort باش تناسب جميع styles ديالك.", "Design moderne :"],
+        ],
+        noteTitle: "❤️ علاش تختار HK10 Pro Max+\u200E؟",
+        note: "سواء كنت فالخدمة، فالخروج أو كتدير الرياضة، خلي أهم notifications ديالك ديما معاك وبقا connecté بكل سهولة.",
+      },
+    ],
     image: "/assets/smartwatch-hk10-pro-max-plus-01.webp",
     gallery: [
       "/assets/smartwatch-hk10-pro-max-plus-01.webp",
@@ -44,8 +83,8 @@ export const products = [
       "/assets/smartwatch-hk10-pro-max-plus-03.webp",
       "/assets/smartwatch-hk10-pro-max-plus-04.webp",
     ],
-    variants: [{ label: "HK10 PRO MAX+", price: 1200 }],
-    freeDelivery: true, // aussi dans CATALOGUE de google-apps-script/Code.gs
+    variants: [{ label: "HK10 PRO MAX+", price: 320 }],
+    freeDelivery: true,
     compat: "Compatibilité avec votre téléphone à confirmer avant achat.",
   },
   {
@@ -59,7 +98,7 @@ export const products = [
     gallery: ["/assets/ai-box-premium-01.webp", "/assets/ai-box-premium-02.webp"],
     variants: [
       { label: "2 Go RAM / 16 Go", price: 590, soldOut: true },
-      { label: "2 Go RAM / 32 Go", price: 750, soldOut: true }, // soldOut : aussi dans google-apps-script/Code.gs
+      { label: "2 Go RAM / 32 Go", price: 750, soldOut: true },
       { label: "4 Go RAM / 64 Go", price: 990, soldOut: true },
     ],
     compat: COMPAT_AI_BOX,
@@ -175,7 +214,7 @@ export const products = [
       "/assets/adaptateur-carplay-06.webp",
     ],
     variants: [{ label: "Adaptateur 2-en-1", price: 219 }],
-    freeDelivery: true, // aussi dans CATALOGUE de google-apps-script/Code.gs
+    freeDelivery: true,
     compat:
       "Nécessite un véhicule disposant déjà de CarPlay filaire ou Android Auto filaire d'origine. Ne remplace pas un système absent.",
   },

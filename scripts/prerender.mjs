@@ -38,6 +38,9 @@ const adminHtml = replaceOnce(template, /<link rel="manifest" href="\/manifest\.
   '<meta name="robots" content="noindex">\n  <link rel="manifest" href="/admin.webmanifest">', "manifest admin");
 fs.writeFileSync(path.join(dist, "miro.html"), adminHtml);
 
+// Prix lus par Google Apps Script : publier le site suffit à ajouter un produit ou changer un prix.
+fs.writeFileSync(path.join(dist, "catalogue.json"), JSON.stringify(server.catalogue()));
+
 const offlinePath = path.join(dist, "offline.html");
 const offlineProducts = server.offlineProducts();
 const offlineCards = offlineProducts.map((product) => `    <article>

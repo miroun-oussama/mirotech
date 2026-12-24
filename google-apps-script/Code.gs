@@ -30,9 +30,11 @@ const WINDOW_SECONDS = 600;
 const MAX_TOTAL_QTY = 99;
 
 // Prix officiels : le serveur recalcule le total, il ne fait jamais confiance au prix envoyé par le navigateur.
-// Doit rester identique à src/data/products.js (un test automatique vérifie la synchronisation).
-// CATALOGUE-START
-const CATALOGUE = {
+// Ils viennent de catalogue.json, généré par le site à partir de src/data/products.js : un nouveau produit
+// ou un nouveau prix se publie avec le site, SANS modifier ce script.
+// Le bloc ci-dessous n'est qu'un secours, utilisé si le site n'a encore jamais pu être lu : ne pas le tenir à jour.
+// CATALOGUE-SECOURS-START
+const FALLBACK_CATALOGUE = {
   "ai-premium": {
     "name": "AI Box Android — Série Premium",
     "variants": [
@@ -60,16 +62,19 @@ const CATALOGUE = {
   },
   "smartwatch-hk10-mini": {
     "name": "Smartwatch HK10 mini — Écran AMOLED",
-    "variants": [{ "label": "HK10 mini", "price": 1200 }],
+    "variants": [{ "label": "HK10 mini", "price": 280 }],
     "freeDelivery": true
   },
   "smartwatch-hk10-pro-max-plus": {
     "name": "Smartwatch HK10 PRO MAX+ — Écran AMOLED",
-    "variants": [{ "label": "HK10 PRO MAX+", "price": 1200 }],
+    "variants": [{ "label": "HK10 PRO MAX+", "price": 320 }],
     "freeDelivery": true
   }
 };
-// CATALOGUE-END
+// CATALOGUE-SECOURS-END
+
+const CATALOGUE_URL = "https://mirotech.ma/catalogue.json";
+const CATALOGUE_CACHE_SECONDS = 60; // un changement publié sur le site est pris en compte en une minute
 
 // Livraison : ces règles doivent rester identiques à src/lib/delivery.js.
 const FREE_DELIVERY_MIN = 300;
@@ -82,7 +87,7 @@ const DELIVERY_ZONES = {
 /* ------------------------------ Points d'entrée ------------------------------ */
 
 // Change ce numéro à chaque modification : il permet de vérifier que la NOUVELLE version est bien en ligne.
-const VERSION = "2026-12-22-smartwatches-hk10";
+const VERSION = "2026-12-24-catalogue-automatique-v1";
 const ORDER_SHEET_STYLE = "mirotech-orders-style-v1";
 
 function doGet() {
@@ -108,6 +113,83 @@ function doPost(e) {
   }
 }
 
+/* --------------------------------- Catalogue --------------------------------- */
+
+// Ordre : cache court, site, dernière copie valide, secours intégré.
+function getCatalogue_() {
+  return loadCatalogue_().catalogue;
+}
+
+function loadCatalogue_() {
+  const cache = CacheService.getScriptCache();
+  const cached = parseCatalogue_(cache.get("catalogue"));
+  if (cached) return { catalogue: cached, source: "cache" };
+
+  const props = PropertiesService.getScriptProperties();
+  let text = null;
+  try {
+    const response = UrlFetchApp.fetch(CATALOGUE_URL, { muteHttpExceptions: true });
+    if (response.getResponseCode() === 200) text = response.getContentText("UTF-8");
+    else console.warn("Catalogue : HTTP " + response.getResponseCode());
+  } catch (err) {
+    console.warn("Catalogue : " + err.message);
+  }
+
+  // Une page HTML renvoyée avec un code 200 (fichier absent) est rejetée ici.
+  let catalogue = parseCatalogue_(text);
+  let source = "site";
+  if (catalogue) {
+    try {
+      if (props.getProperty("CATALOGUE_COPY") !== text) props.setProperty("CATALOGUE_COPY", text);
+    } catch (err) {
+      console.warn("Catalogue : copie non enregistrée, " + err.message);
+    }
+  } else {
+    text = props.getProperty("CATALOGUE_COPY");
+    catalogue = parseCatalogue_(text);
+    source = "dernière copie";
+    if (!catalogue) {
+      catalogue = FALLBACK_CATALOGUE;
+      text = JSON.stringify(catalogue);
+      source = "secours intégré";
+    }
+  }
+  try {
+    cache.put("catalogue", text, CATALOGUE_CACHE_SECONDS);
+  } catch (err) {
+    console.warn("Catalogue : cache impossible, " + err.message);
+  }
+  return { catalogue: catalogue, source: source };
+}
+
+function parseCatalogue_(text) {
+  if (!text) return null;
+  try {
+    const data = JSON.parse(text);
+    const ids = data && typeof data === "object" && !Array.isArray(data) ? Object.keys(data) : [];
+    const valid = ids.length > 0 && ids.every(function (id) {
+      const product = data[id];
+      return product && typeof product.name === "string" && Array.isArray(product.variants) && product.variants.length > 0 &&
+        product.variants.every(function (v) {
+          return v && typeof v.label === "string" && Number.isFinite(v.price) && v.price > 0;
+        });
+    });
+    return valid ? data : null;
+  } catch (err) {
+    return null;
+  }
+}
+
+// À lancer à la main dans l'éditeur pour vérifier que le script lit bien le catalogue du site.
+function checkCatalogue() {
+  CacheService.getScriptCache().remove("catalogue");
+  const result = loadCatalogue_();
+  console.log("Source : " + result.source);
+  Object.keys(result.catalogue).forEach(function (id) {
+    console.log(id + " : " + result.catalogue[id].variants.map(function (v) { return v.price + " DH"; }).join(", "));
+  });
+}
+
 /* --------------------------------- Commandes --------------------------------- */
 
 function createOrder_(body) {
@@ -131,9 +213,10 @@ function createOrder_(body) {
   let subtotal = 0;
   let totalQty = 0;
   let freeProduct = false;
+  const catalogue = getCatalogue_();
   for (const it of items) {
     const id = String(it && it.id);
-    const product = Object.prototype.hasOwnProperty.call(CATALOGUE, id) ? CATALOGUE[id] : null;
+    const product = Object.prototype.hasOwnProperty.call(catalogue, id) ? catalogue[id] : null;
     const variantIndex = Number(it && it.variantIndex);
     const variant = product && Number.isInteger(variantIndex) ? product.variants[variantIndex] : null;
     const qty = Math.floor(Number(it && it.qty));
@@ -1198,7 +1281,7 @@ function sendMetaWebsiteEvent_(body) {
     ? event.customData
     : {};
   const customData = {};
-  const validProductIds = Object.keys(CATALOGUE);
+  const validProductIds = Object.keys(getCatalogue_());
 
   const contentName = String(input.content_name || "").slice(0, 120);
   if (contentName) customData.content_name = contentName;

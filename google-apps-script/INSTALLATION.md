@@ -57,21 +57,17 @@ Le webhook Kapso doit envoyer à l'URL Apps Script `/exec` une requête JSON con
 
 Le script vérifie le numéro et le jeton uniques de la commande, puis met le statut à Confirmée ou Annulée et répond au client. Les jetons sont invalidés après la première réponse.
 
-## 4. Synchronisation des prix et de la livraison
+## 4. Prix et catalogue (automatique)
 
-Le site affiche les prix dans `src/data/products.js`. Le backend conserve une copie de sécurité du catalogue dans le bloc `CATALOGUE` de `google-apps-script/Code.gs` et recalcule le montant côté serveur à partir de l'identifiant du produit, de l'index de variante et de la quantité.
+Les produits et les prix se modifient uniquement dans `src/data/products.js`. Le build du site génère `catalogue.json`, et Apps Script le lit à l'adresse `https://mirotech.ma/catalogue.json` pour recalculer le montant côté serveur. **Ajouter un produit ou changer un prix ne demande plus de toucher à Apps Script** : il suffit de publier le site. La prise en compte prend environ une minute après la publication.
 
-Prix actuellement configurés :
-- AI Box Android — Série Premium : toutes les variantes (590, 750 et 990 DH) sont marquées épuisées.
-- AI Box Android — Série Standard : 499 DH (2 Go / 16 Go) et 650 DH (2 Go / 32 Go).
-- Station de charge sans fil 5-en-1 : 385 DH.
-- Adaptateur CarPlay & Android Auto 2-en-1 : 219 DH.
+Si le site est injoignable, le script garde la dernière copie valide du catalogue. La fonction `checkCatalogue`, à exécuter dans l'éditeur, affiche la source utilisée et les prix lus.
 
 Livraison :
 - gratuite dès que le sous-total dépasse 300 DH ou lorsqu'un produit du panier inclut la livraison gratuite ;
 - sinon 20 DH à Casablanca et 40 DH dans les autres villes.
 
-Quand un prix, une variante ou la disponibilité change, mets à jour le produit dans `src/data/products.js` et la même entrée dans le bloc `CATALOGUE` de `Code.gs`. Les règles de livraison doivent rester identiques dans `src/lib/delivery.js` et `Code.gs`. Lance `npm test` avant de publier pour vérifier la synchronisation.
+Les règles de livraison restent à tenir identiques dans `src/lib/delivery.js` et `Code.gs`. Lancez `npm test` avant de publier.
 
 Le navigateur n'envoie pas de prix : il envoie seulement les références de produits, les variantes, les quantités et la zone de livraison. Cela empêche un client de modifier le prix dans son navigateur.
 
@@ -87,7 +83,7 @@ https://script.google.com/macros/s/AKfycbzpqDqM8ToEba0kZYDHiV3GpptPhYn_GXyIIg201
 Quand tu crées un nouveau déploiement Apps Script avec une URL différente :
 1. Remplace l'URL dans `src/lib/orders.js`.
 2. Committe le changement sur GitHub ; l'intégration Cloudflare Workers Builds déclenche automatiquement un nouveau build de production après la fusion sur `main`.
-3. Vérifie l'URL Apps Script `/exec` dans un navigateur : la réponse GET doit afficher `ok: true`, le service `mirotech-orders` et la version `2026-12-15-dynamic-prices-email-whatsapp-v2`.
+3. Vérifie l'URL Apps Script `/exec` dans un navigateur : la réponse GET doit afficher `ok: true`, le service `mirotech-orders` et la version `2026-12-24-catalogue-automatique-v1`.
 
 Ne configure pas une ancienne valeur `VITE_ORDERS_API_URL` qui pourrait remplacer l'URL active : le dépôt utilise maintenant l'URL déclarée dans `src/lib/orders.js`.
 
@@ -100,7 +96,7 @@ Le script envoie maintenant deux familles d'événements à Meta Conversions API
 
 Les propriétés `META_PIXEL_ID` et `META_ACCESS_TOKEN` doivent être définies dans Apps Script. Le Pixel utilisé doit être le Pixel MIROTECH (`1494371695948897`), jamais celui de ZAYANE.
 
-Après avoir remplacé `Code.gs`, enregistrez le projet et déployez une **nouvelle version** de l'application Web (Déployer → Gérer les déploiements → Modifier → Nouvelle version). L'URL `/exec` ne change pas. Ouvrez ensuite cette URL : elle doit afficher la version `2026-12-18-meta-capi-web-events-v1`. Le site appelle l'action `metaEvent` seulement sur `https://mirotech.ma` ; si Apps Script n'a pas encore été redéployé, les événements navigateur continuent à fonctionner mais les copies serveur ne seront pas reçues.
+Après avoir remplacé `Code.gs`, enregistrez le projet et déployez une **nouvelle version** de l'application Web (Déployer → Gérer les déploiements → Modifier → Nouvelle version). L'URL `/exec` ne change pas. Ouvrez ensuite cette URL : elle doit afficher la version `2026-12-24-catalogue-automatique-v1`. Le site appelle l'action `metaEvent` seulement sur `https://mirotech.ma` ; si Apps Script n'a pas encore été redéployé, les événements navigateur continuent à fonctionner mais les copies serveur ne seront pas reçues.
 
 ## 7. Commandes et administration
 
